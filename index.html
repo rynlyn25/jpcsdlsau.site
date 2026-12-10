@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Corkboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="card-deck.js" />
+  <link rel="stylesheet" href="card-deck.css" />
+</head>
+<body>
+  <main class="corkboard" id="board">
+    <!-- Philippine Date & Time -->
+    <header class="clock-widget">
+      <div id="ph-date" class="date-text">Loading date...</div>
+      <div id="ph-time" class="time-text">00:00</div>
+    </header>
+
+    <!-- Draggable & Clickable Stickers -->
+    <div class="sticker" data-id="receiptify" style="top: 20.5%; left: 1.2%; width: 16.5vw;">
+      <img src="images/receiptify.jpg" alt="Receiptify" draggable="false" />
+    </div>
+
+    <div class="sticker" data-id="smiski" style="top: 1%; left: 0.5%; width: 12.5vw;">
+      <img src="images/smiski.png" alt="Smiski with laptop" draggable="false" />
+    </div>
+
+    <div class="sticker" data-id="bunny" style="top: 4%; left: 21%; width: 12.5vw;">
+      <img src="images/bunny-grad.png" alt="Graduation bunny" draggable="false" />
+    </div>
+
+    <div class="sticker" data-id="mei" style="bottom: 3%; left: 18.5%; width: 20vw;">
+      <img src="images/mei-grades.png" alt="Mei with A+ grades" draggable="false" />
+    </div>
+
+    <div class="sticker" data-id="cat-setup" style="top: 32%; left: 40%; width: 18.5vw;">
+      <img src="images/cat-setup.png" alt="Cat with glasses and laptop" draggable="false" />
+    </div>
+
+    <div class="sticker" data-id="polaroid-jpcs" style="top: 5%; left: 60.5%; width: 15.5vw;">
+      <img src="images/polaroid-jpcs.png" alt="Polaroid camera with JPCS QR" draggable="false" />
+    </div>
+
+    <div class="sticker" data-id="phone" style="bottom: 3%; left: 58.5%; width: 17.5vw;">
+      <img src="images/red-phone.png" alt="Red rotary phone" draggable="false" />
+    </div>
+
+    <div class="sticker" data-id="calendar" style="top: 4%; left: 77%; width: 21.5vw;">
+      <img src="images/calendar.png" alt="Monthly calendar" draggable="false" />
+    </div>
+  </main>
+
+  <!-- Animated Envelope Modal -->
+  <div id="sticker-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <button id="modal-close" class="close-btn" aria-label="Close">&times;</button>
+
+    <div class="envelope-stage" id="envelope-stage">
+      <div class="envelope" id="envelope">
+        <!-- Back & Open Top Flap -->
+        <div class="env-back"></div>
+        <div class="env-flap"></div>
+
+        <!-- Gold Wax Seal with Letter J -->
+        <div class="wax-seal" id="wax-seal" title="Click to open">
+          <svg viewBox="0 0 100 100" class="seal-svg">
+            <defs>
+              <radialGradient id="goldGrad" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#ffe89c" />
+                <stop offset="45%" stop-color="#d49b35" />
+                <stop offset="100%" stop-color="#8a5a10" />
+              </radialGradient>
+            </defs>
+            <path
+              d="M50 4 C62 2, 72 9, 82 15 C91 21, 96 34, 95 47 C97 60, 91 74, 81 83 C72 92, 59 96, 46 95 C33 96, 20 91, 13 80 C4 69, 3 54, 6 41 C4 28, 12 16, 23 11 C32 6, 41 5, 50 4 Z"
+              fill="url(#goldGrad)"
+              stroke="#704608"
+              stroke-width="2"
+            />
+            <circle cx="50" cy="50" r="34" fill="none" stroke="#8a5a10" stroke-width="2" />
+            <text
+              x="50"
+              y="66"
+              text-anchor="middle"
+              font-family="Georgia, 'Times New Roman', serif"
+              font-size="48"
+              font-style="italic"
+              font-weight="bold"
+              fill="#6e4307"
+            >J</text>
+          </svg>
+        </div>
+
+        <!-- Cream Letter Paper -->
+        <div class="env-paper" id="env-paper">
+          <div class="paper-inner" id="modal-body">
+            <p>Loading letter...</p>
+          </div>
+          <span class="paper-hint" id="paper-hint">Click paper to read</span>
+        </div>
+
+        <!-- Front Pocket Flaps -->
+        <div class="env-front"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="card-deck.js"></script>
+  <script src="script.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
