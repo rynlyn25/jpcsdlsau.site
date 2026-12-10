@@ -35,47 +35,71 @@ const envelope = document.getElementById("envelope");
 const envPaper = document.getElementById("env-paper");
 const modalBody = document.getElementById("modal-body");
 const closeBtn = document.getElementById("modal-close");
+let currentStickerId = null;
+
+function closeStickerModal() {
+  modal.classList.add("hidden");
+  envelope.classList.remove("is-open", "is-extracted");
+  currentStickerId = null;
+}
 
 async function openStickerModal(id) {
-  // Reset envelope back to closed state
+  currentStickerId = id;
   envelope.classList.remove("is-open", "is-extracted");
   modalBody.innerHTML = "<p>Loading letter...</p>";
   modal.classList.remove("hidden");
+
+  // Polaroid sticker goes to its own page after clicking the peeking paper
+  if (id === "polaroid-jpcs") {
+    modalBody.innerHTML = "";
+    return;
+  }
 
   try {
     const response = await fetch(`letters/${id}.html`);
     if (!response.ok) throw new Error("Letter not found");
     modalBody.innerHTML = await response.text();
-    if (typeof initCardDeck === "function") initCardDeck();
   } catch {
     modalBody.innerHTML = `<h3>${id}</h3><p>Create <code>letters/${id}.html</code> to add content for this sticker.</p>`;
   }
 }
 
-// Click 1: Open envelope & slide paper up ~50%
+// Click 1: Open envelope & slide paper up 50%
 envelope.addEventListener("click", () => {
   if (!envelope.classList.contains("is-open")) {
     envelope.classList.add("is-open");
   }
 });
 
-// Click 2 (on the peeking paper): Detach paper & hide envelope
+// Click 2: Detach paper -> go to jpcs-socials.html if Polaroid, else show letter
 envPaper.addEventListener("click", (e) => {
   if (envelope.classList.contains("is-open") && !envelope.classList.contains("is-extracted")) {
     e.stopPropagation();
     envelope.classList.add("is-extracted");
+
+    if (currentStickerId === "polaroid-jpcs") {
+      setTimeout(() => {
+        window.location.href = "jpcs-socials.html";
+      }, 550);
+    }
   }
 });
 
-function closeEnvelopeModal() {
-  modal.classList.add("hidden");
-  envelope.classList.remove("is-open", "is-extracted");
-}
+// Close via X button, clicking outside the envelope/paper, or pressing Escape
+closeBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  closeStickerModal();
+});
 
-closeBtn.addEventListener("click", closeEnvelopeModal);
 modal.addEventListener("click", (e) => {
   if (e.target === modal || e.target.id === "envelope-stage") {
-    closeEnvelopeModal();
+    closeStickerModal();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !modal.classList.contains("hidden")) {
+    closeStickerModal();
   }
 });
 

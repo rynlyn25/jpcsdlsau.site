@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JPCS Socials Feed</title>
+  <link rel="stylesheet" href="jpcs-socials.css" />
+</head>
+<body>
+  <!-- Animated ASCII "Bugs in the Code" Grid Background -->
+  <canvas id="bugs-bg" aria-hidden="true"></canvas>
+
+  <!-- Top Navigation with 3 Sections -->
+  <header class="top-nav">
+    <a href="index.html" class="back-link">&larr; Corkboard</a>
+
+    <nav class="platform-tabs" aria-label="Social Media Sections">
+      <button class="tab-btn active" data-platform="facebook">Facebook</button>
+      <button class="tab-btn" data-platform="instagram">Instagram</button>
+      <button class="tab-btn" data-platform="tiktok">TikTok</button>
+    </nav>
+
+    <a href="https://www.facebook.com/YOUR_JPCS_PAGE" target="_blank" rel="noopener" class="visit-btn" id="visit-profile-btn">
+      Visit Page
+    </a>
+  </header>
+
+  <!-- Main Showcase Layout -->
+  <main class="showcase">
+    <section class="intro-col">
+      <h1 class="interactive-title" id="interactive-title" aria-label="RECENT POSTS">
+        <span class="title-line">RECENT</span>
+        <span class="title-line">POSTS</span>
+      </h1>
+      <p id="platform-desc" class="interactive-copy">
+        Swipe left or right to browse our latest announcements, photo collages, and video highlights. Click the center box to open the original post.
+      </p>
+      <div class="swipe-hint">
+        <span class="post-counter" id="post-counter">01 / 04</span>
+        <span class="hint-sep">&middot;</span>
+        <span>Swipe or drag cards &harr;</span>
+      </div>
+    </section>
+
+    <section class="carousel-col">
+      <!-- 3D Perspective Swipeable Carousel -->
+      <div class="carousel-viewport" id="carousel-viewport">
+        <div class="carousel-track" id="carousel-track"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="jpcs-socials.js"></script>
+  <script src="config.js"></script>
+  <script src="jpcs-socials.js"></script>
+</body>
+</html>
