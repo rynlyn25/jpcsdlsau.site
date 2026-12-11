@@ -5,9 +5,10 @@ const STICKER_PAGES = {
   "polaroid-jpcs": "jpcs-socials.html",
   "cat-setup": "multimedia-crate.html",
   "smiski": "officers.html",
+  "bunny": "graduates.html",
 };
 
-const REDIRECT_DELAY_MS = 3000;
+const REDIRECT_DELAY_MS = 2000;
 
 const ENVELOPE_PULLS = [
   // Common (55% total)
