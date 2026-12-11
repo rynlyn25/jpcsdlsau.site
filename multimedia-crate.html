@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Find the Multimedia Team</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      background: #000000;
+      color: #ffffff;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .back-btn {
+      position: fixed;
+      top: 22px;
+      left: 24px;
+      color: #e5e5e5;
+      text-decoration: none;
+      font-size: 0.95rem;
+      font-weight: 500;
+      padding: 8px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      transition: background 0.2s ease, transform 0.2s ease;
+      z-index: 10;
+    }
+
+    .back-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      transform: translateX(-2px);
+    }
+
+    .crate-header {
+      text-align: center;
+      margin-bottom: 10px;
+      z-index: 2;
+    }
+
+    .crate-header h1 {
+      font-size: clamp(1.4rem, 3.2vw, 2.3rem);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .crate-header p {
+      margin-top: 6px;
+      font-size: 0.95rem;
+      color: #a3a3a3;
+    }
+
+    .crate-stage {
+      position: relative;
+      width: min(440px, 88vw);
+      perspective: 1100px;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .crate-stage.is-dragging {
+      cursor: grabbing;
+    }
+
+    /* Outer layer: turns just the crate left/right */
+    .crate-turn {
+      width: 100%;
+      transform-origin: center center;
+      transform-style: preserve-3d;
+      will-change: transform;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .crate-stage.is-dragging .crate-turn {
+      transition: none;
+    }
+
+    /* Inner layer: handles wrong-click shake & success pop */
+    .crate-wrapper {
+      position: relative;
+      width: 100%;
+      will-change: transform;
+    }
+
+    .crate-base {
+      display: block;
+      width: 100%;
+      height: auto;
+      pointer-events: none;
+      filter: drop-shadow(0 22px 32px rgba(99, 102, 241, 0.32));
+    }
+
+    /* Clipped item layers so items rattle realistically inside the crate */
+    .item-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      will-change: transform;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .crate-stage.is-dragging .item-layer {
+      transition: transform 0.08s ease-out;
+    }
+
+    .layer-clapperboard {
+      clip-path: polygon(35% 30%, 62% 16%, 76% 36%, 64% 32%, 48% 30%);
+      transform-origin: 55% 27%;
+    }
+
+    .layer-film {
+      clip-path: polygon(55% 29%, 74% 37%, 61% 52%, 46% 43%);
+      transform-origin: 60% 41%;
+    }
+
+    .layer-camera {
+      clip-path: polygon(16% 49%, 26% 39%, 48% 42%, 60% 52%, 52% 60%, 18% 53%);
+      transform-origin: 38% 50%;
+    }
+
+    .layer-sdcard {
+      clip-path: polygon(31% 33%, 47% 29%, 51% 41%, 35% 43%);
+      transform-origin: 41% 36%;
+    }
+
+    /* Individual item rattle on wrong click */
+    .item-layer.is-rattling {
+      animation: item-rattle 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes item-rattle {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+      20%      { transform: translate3d(-5px, -2px, 0) rotate(-3.5deg); }
+      40%      { transform: translate3d(5px, 1px, 0) rotate(3.5deg); }
+      60%      { transform: translate3d(-4px, -1px, 0) rotate(-2.5deg); }
+      80%      { transform: translate3d(3px, 1px, 0) rotate(2deg); }
+    }
+
+    /* SD card pop when found */
+    .item-layer.is-selected {
+      transform: translate3d(0, -10px, 0) scale(1.06);
+      filter: drop-shadow(0 0 14px rgba(74, 222, 128, 0.85));
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
+    }
+
+    .crate-hitboxes {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+    }
+
+    .crate-item {
+      fill: transparent;
+      stroke: transparent;
+      cursor: pointer;
+      transition: fill 0.18s ease;
+    }
+
+    .crate-item:hover {
+      fill: rgba(255, 255, 255, 0.09);
+    }
+
+    .debug .crate-item {
+      fill: rgba(59, 130, 246, 0.25);
+      stroke: #60a5fa;
+      stroke-width: 0.6;
+    }
+
+    .debug .crate-item[data-correct="true"] {
+      fill: rgba(34, 197, 94, 0.35);
+      stroke: #4ade80;
+    }
+
+    .crate-wrapper.is-shaking {
+      animation: crate-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes crate-shake {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+      18%      { transform: translate3d(-10px, 0, 0) rotate(-1.6deg); }
+      36%      { transform: translate3d(10px, 0, 0) rotate(1.6deg); }
+      54%      { transform: translate3d(-7px, 0, 0) rotate(-1deg); }
+      72%      { transform: translate3d(7px, 0, 0) rotate(1deg); }
+      88%      { transform: translate3d(-3px, 0, 0) rotate(0deg); }
+    }
+
+    .crate-wrapper.is-found {
+      animation: crate-found 0.45s ease forwards;
+    }
+
+    @keyframes crate-found {
+      0%   { transform: scale(1); }
+      50%  { transform: scale(1.04); }
+      100% { transform: scale(1.02); }
+    }
+
+    .status-msg {
+      margin-top: 14px;
+      min-height: 24px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: #f87171;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .status-msg.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .status-msg.is-success {
+      color: #4ade80;
+    }
+  </style>
+</head>
+<body>
+  <a href="index.html" class="back-btn">&larr; Corkboard</a>
+
+  <header class="crate-header">
+    <h1>Find the Multimedia Team</h1>
+    <p>Drag left or right to turn &amp; shake the crate &middot; Click the right item inside.</p>
+  </header>
+
+  <main id="crate-stage" class="crate-stage">
+    <div id="crate-turn" class="crate-turn">
+      <div id="crate-wrapper" class="crate-wrapper">
+        <!-- Base transparent crate -->
+        <img
+          src="images/multimedia-crate.png"
+          alt="JPCS Multimedia crate"
+          class="crate-base"
+          draggable="false"
+        />
+
+        <!-- Independent rattling layers for the 4 items inside -->
+        <img src="images/multimedia-crate.png" alt="" class="item-layer layer-clapperboard" data-item="clapperboard" draggable="false" />
+        <img src="images/multimedia-crate.png" alt="" class="item-layer layer-film" data-item="film" draggable="false" />
+        <img src="images/multimedia-crate.png" alt="" class="item-layer layer-camera" data-item="camera" draggable="false" />
+        <img src="images/multimedia-crate.png" alt="" class="item-layer layer-sdcard" data-item="sdcard" draggable="false" />
+
+        <!-- Clickable SVG hitboxes -->
+        <svg class="crate-hitboxes" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <polygon
+            class="crate-item"
+            data-id="clapperboard"
+            data-name="clapperboard"
+            data-correct="false"
+            points="35,30 62,16 76,36 64,32 48,30"
+          />
+
+          <polygon
+            class="crate-item"
+            data-id="film"
+            data-name="film roll"
+            data-correct="false"
+            points="55,29 74,37 61,52 46,43"
+          />
+
+          <polygon
+            class="crate-item"
+            data-id="camera"
+            data-name="camera"
+            data-correct="false"
+            points="16,49 26,39 48,42 60,52 52,60 18,53"
+          />
+
+          <polygon
+            class="crate-item"
+            data-id="sdcard"
+            data-name="SD card"
+            data-correct="true"
+            points="31,33 47,29 51,41 35,43"
+          />
+        </svg>
+      </div>
+    </div>
+  </main>
+
+  <p id="status-msg" class="status-msg" aria-live="polite"></p>
+
+  <script>
+    const NEXT_PAGE = "multimedia-team.html";
+    const DEBUG_HITBOXES = false;
+
+    const crateStage = document.getElementById("crate-stage");
+    const crateTurn = document.getElementById("crate-turn");
+    const crateWrapper = document.getElementById("crate-wrapper");
+    const statusMsg = document.getElementById("status-msg");
+    const items = document.querySelectorAll(".crate-item");
+    const itemLayers = {
+      clapperboard: document.querySelector('[data-item="clapperboard"]'),
+      film: document.querySelector('[data-item="film"]'),
+      camera: document.querySelector('[data-item="camera"]'),
+      sdcard: document.querySelector('[data-item="sdcard"]'),
+    };
+
+    // Each item has its own weight/looseness when the crate is shaken
+    const ITEM_PHYSICS = {
+      clapperboard: { move: 0.24, rot: 0.14 },
+      sdcard:       { move: 0.28, rot: 0.18 },
+      film:         { move: 0.18, rot: 0.11 },
+      camera:       { move: 0.12, rot: 0.07 },
+    };
+
+    if (DEBUG_HITBOXES) {
+      crateWrapper.classList.add("debug");
+    }
+
+    const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+
+    // =========================================================
+    // 1. DRAG LEFT / RIGHT TO TURN CRATE + RATTLE ITEMS INSIDE
+    // =========================================================
+    let isDragging = false;
+    let didDrag = false;
+    let startX = 0;
+    let startY = 0;
+    let lastX = 0;
+    let currentRotY = 0;
+    let baseRotY = 0;
+    let settleTimer = null;
+
+    function applyTurn(rotY, rotZ = 0) {
+      crateTurn.style.transform = `rotateY(${rotY}deg) rotateZ(${rotZ}deg)`;
+    }
+
+    function rattleItemsFromMotion(vx) {
+      Object.entries(itemLayers).forEach(([key, layer]) => {
+        const { move, rot } = ITEM_PHYSICS[key];
+        // Items lag slightly behind the crate's movement for realistic inertia
+        const shiftX = clamp(-vx * move, -7, 7);
+        const shiftY = clamp(-Math.abs(vx) * (move * 0.45), -4, 0);
+        const angle = clamp(-vx * rot, -4.5, 4.5);
+        layer.style.transform = `translate3d(${shiftX}px, ${shiftY}px, 0) rotate(${angle}deg)`;
+      });
+
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(resetItemOffsets, 90);
+    }
+
+    function resetItemOffsets() {
+      Object.values(itemLayers).forEach((layer) => {
+        if (!layer.classList.contains("is-selected")) {
+          layer.style.transform = "";
+        }
+      });
+    }
+
+    crateStage.addEventListener("pointerdown", (e) => {
+      isDragging = true;
+      didDrag = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      lastX = e.clientX;
+      baseRotY = currentRotY;
+      crateStage.classList.add("is-dragging");
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!isDragging) return;
+
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      const vx = e.clientX - lastX;
+      lastX = e.clientX;
+
+      if (Math.hypot(dx, dy) > 6) {
+        didDrag = true;
+      }
+
+      currentRotY = clamp(baseRotY + dx * 0.35, -55, 55);
+      const subtleRoll = clamp(vx * 0.35, -7, 7);
+      applyTurn(currentRotY, subtleRoll);
+
+      if (Math.abs(vx) > 2) {
+        rattleItemsFromMotion(vx);
+      }
+    });
+
+    function releaseCrate() {
+      if (!isDragging) return;
+      isDragging = false;
+      crateStage.classList.remove("is-dragging");
+      applyTurn(currentRotY, 0);
+      resetItemOffsets();
+    }
+
+    window.addEventListener("pointerup", releaseCrate);
+    window.addEventListener("pointercancel", releaseCrate);
+
+    // Double-click to re-center the crate
+    crateStage.addEventListener("dblclick", () => {
+      currentRotY = 0;
+      applyTurn(0, 0);
+    });
+
+    // =========================================================
+    // 2. CLICK LOGIC (SHAKE WRONG ITEM & CRATE / OPEN SD CARD)
+    // =========================================================
+    let isLocked = false;
+    let messageTimer = null;
+
+    function showStatus(text, isSuccess = false) {
+      clearTimeout(messageTimer);
+      statusMsg.textContent = text;
+      statusMsg.classList.toggle("is-success", isSuccess);
+      statusMsg.classList.add("is-visible");
+
+      if (!isSuccess) {
+        messageTimer = setTimeout(() => {
+          statusMsg.classList.remove("is-visible");
+        }, 1600);
+      }
+    }
+
+    function shakeCrateAndItems(clickedId) {
+      crateWrapper.classList.remove("is-shaking");
+      void crateWrapper.offsetWidth;
+      crateWrapper.classList.add("is-shaking");
+
+      Object.entries(itemLayers).forEach(([key, layer]) => {
+        layer.classList.remove("is-rattling");
+        void layer.offsetWidth;
+        layer.style.animationDelay = key === clickedId ? "0ms" : "45ms";
+        layer.classList.add("is-rattling");
+      });
+    }
+
+    items.forEach((item) => {
+      item.addEventListener("click", () => {
+        if (didDrag || isLocked) return;
+
+        const isCorrect = item.dataset.correct === "true";
+        const itemId = item.dataset.id;
+        const itemName = item.dataset.name;
+
+        if (isCorrect) {
+          isLocked = true;
+          crateWrapper.classList.remove("is-shaking");
+          crateWrapper.classList.add("is-found");
+          itemLayers.sdcard.classList.add("is-selected");
+          showStatus("You found it! Opening Multimedia Team...", true);
+
+          setTimeout(() => {
+            window.location.href = NEXT_PAGE;
+          }, 650);
+        } else {
+          shakeCrateAndItems(itemId);
+          showStatus(`Not the ${itemName} — try another item!`);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
