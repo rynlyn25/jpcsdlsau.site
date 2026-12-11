@@ -1,381 +1,23 @@
 /* =========================================================
-   AUTO-SYNC CONFIG (PASTE YOUR CREDENTIALS HERE)
-   - Facebook:  Page ID + Page Access Token (Meta Graph API)
-   - Instagram: IG Access Token (starts with IG...) from
-                Instagram API setup with Unified login
-   - TikTok:    Automatic via oEmbed + tikwm fallback
+   PLATFORM METADATA (POSTS LOAD FROM data/socials.json)
    ========================================================= */
-const AUTO_SYNC = window.AUTO_SYNC || {
-  facebook: { pageId: "", accessToken: "", since: "2026-01-01" },
-  instagram: { igAccountId: "", accessToken: "", beholdFeedUrl: "" },
-};
-
-const CACHE_TTL_MS = 10 * 60 * 1000; // 10-minute session cache
-
-/* =========================================================
-   FALLBACK & TIKTOK LINKS
-   ========================================================= */
-const SOCIAL_DATA = {
+const PLATFORM_META = {
   facebook: {
     description:
       "Swipe left or right to browse our latest announcements and highlights. Click the center box to open the original post.",
     profileUrl: "https://www.facebook.com/JPCSDLSAU",
-    posts: [
-      {
-        url: "https://www.facebook.com/JPCSDLSAU/posts/pfbid02k2MR9SYkLhDKDewSS7abGe69C6hgb5ybBkwU39L2bMTXcxoUjNKDVEwyjVS4LCzjl",
-        title: "𝐇𝐀𝐏𝐏𝐘 𝐂𝐎𝐌𝐏𝐔𝐓𝐄𝐑 𝐒𝐄𝐂𝐔𝐑𝐈𝐓𝐘 𝐃𝐀𝐘! 🔐",
-        date: "(NOV 2025)",
-        tags: ["Post"],
-      },
-      {
-        url: "https://www.facebook.com/JPCSDLSAU/posts/pfbid02trDkMLzRcGrkEJdY4Z3wULCNqAdkbsFdjGxWNXRoFVPjohvR1qzmKJ4awrGkeVPil",
-        title: "𝐆𝐎𝐎𝐃 𝐋𝐔𝐂𝐊 𝐎𝐍 𝐘𝐎𝐔𝐑 𝐅𝐈𝐍𝐀𝐋𝐒! 👨‍🏫",
-        date: "(NOV 2025)",
-        tags: ["Post"],
-      },
-      {
-        url: "https://www.facebook.com/JPCSDLSAU/posts/pfbid0gvNjkfeKpamXAdDia4UMg3inW1BWMiqwUcRYZTNRJoFtkUAyb4fqWkMMSC6tjCMyl",
-        title: "‼️ 𝐖𝐞 𝐒𝐭𝐚𝐧𝐝 𝐀𝐠𝐚𝐢𝐧𝐬𝐭 𝐏𝐀𝐗 𝐒𝐈𝐋𝐈𝐂𝐀 ‼️",
-        date: "(NOV 2025)",
-        tags: ["Post"],
-      },
-    ],
   },
-
   instagram: {
     description:
       "Swipe through behind-the-scenes posts and reels. Click the center box to open the original post.",
     profileUrl: "https://www.instagram.com/jpcs.dlsau/",
-    posts: [
-      {
-        url: "https://www.instagram.com/p/DgW3MvMSI5r/",
-        date: "(NOV 2026)",
-        tags: ["Post"],
-      },
-      {
-        url: "https://www.instagram.com/reel/YOUR_REEL_1/",
-        date: "(FEB 2025)",
-        tags: ["Reel"],
-      },
-    ],
   },
-
   tiktok: {
     description:
       "Swipe to explore short-form trends and recaps. Click the center box to watch the original clip.",
     profileUrl: "https://www.tiktok.com/@jpcsdlsau",
-    posts: [
-      {
-        url: "https://www.tiktok.com/@jpcsdlsau/video/7708705408294178069",
-        date: "(NOV 2026)",
-        tags: ["Video"],
-      },
-      {
-        url: "https://www.tiktok.com/@jpcsdlsau/video/7708705244389182740",
-        date: "(NOV 2026)",
-        tags: ["Video"],
-      },
-      {
-        url: "https://www.tiktok.com/@jpcsdlsau/video/7705725346695433490",
-        date: "(NOV 2026)",
-        tags: ["Video"],
-      },
-      {
-        url: "https://www.tiktok.com/@jpcsdlsau/video/7701595120851897601",
-        date: "(OCT 2026)",
-        tags: ["Video"],
-      },
-      {
-        url: "https://www.tiktok.com/@jpcsdlsau/video/7697495241498053896",
-        date: "(OCT 2026)",
-        tags: ["Video"],
-      },
-      {
-        url: "https://www.tiktok.com/@jpcsdlsau/video/7693966715113229575",
-        date: "(OCT 2026)",
-        tags: ["Video"],
-      },
-      {
-        url: "https://www.tiktok.com/@jpcsdlsau/video/7693966179798420744",
-        date: "(OCT 2026)",
-        tags: ["Video"],
-      },
-    ],
   },
 };
-
-/* =========================================================
-   SHARED HELPERS & SESSION CACHE
-   ========================================================= */
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-function formatDateTag(isoDate) {
-  if (!isoDate) return "";
-  const d = new Date(isoDate);
-  if (Number.isNaN(d.getTime())) return "";
-  return `(${d.toLocaleDateString("en-US", { month: "short", year: "numeric" }).toUpperCase()})`;
-}
-
-function cleanCaption(text, fallback = "View Post") {
-  if (!text) return fallback;
-  const firstLine = text.split("\n").find((line) => line.trim().length > 0) || text;
-  return firstLine.trim().slice(0, 56);
-}
-
-function hasVisual(post) {
-  return Boolean(post.image || (Array.isArray(post.images) && post.images.length > 0));
-}
-
-function getCacheSignature(key) {
-  return key === "tiktok"
-    ? SOCIAL_DATA.tiktok.posts.map((p) => p.url).join("|")
-    : "";
-}
-
-function readSessionCache(key) {
-  try {
-    const raw = sessionStorage.getItem(`jpcs_feed_${key}`);
-    if (!raw) return null;
-    const { savedAt, sig, posts } = JSON.parse(raw);
-    if (Date.now() - savedAt > CACHE_TTL_MS || sig !== getCacheSignature(key) || !Array.isArray(posts)) {
-      return null;
-    }
-    return posts;
-  } catch {
-    return null;
-  }
-}
-
-function writeSessionCache(key, posts) {
-  try {
-    if (posts.length > 0) {
-      sessionStorage.setItem(
-        `jpcs_feed_${key}`,
-        JSON.stringify({ savedAt: Date.now(), sig: getCacheSignature(key), posts })
-      );
-    }
-  } catch {
-    // Ignore quota/private-mode storage errors
-  }
-}
-
-function mapInstagramItem(p) {
-  const isVideo = p.media_type === "VIDEO" || p.mediaType === "VIDEO";
-  const rawChildren = p.children?.data || p.children || [];
-  const children = rawChildren
-    .map((c) => {
-      const childIsVideo = c.media_type === "VIDEO" || c.mediaType === "VIDEO";
-      return childIsVideo
-        ? c.thumbnail_url || c.thumbnailUrl || null
-        : c.media_url || c.mediaUrl || c.thumbnail_url || c.thumbnailUrl || null;
-    })
-    .filter(Boolean);
-
-  const singleImg = isVideo
-    ? p.thumbnail_url || p.thumbnailUrl || null
-    : p.media_url || p.mediaUrl || p.thumbnail_url || p.thumbnailUrl || null;
-
-  if (children.length === 0 && !singleImg) return null;
-
-  return {
-    url: p.permalink,
-    title: cleanCaption(p.caption, "Instagram Post"),
-    date: formatDateTag(p.timestamp),
-    images: children.length > 1 ? children.slice(0, 4) : null,
-    extraCount: children.length > 4 ? children.length - 4 : 0,
-    image: children.length <= 1 ? children[0] || singleImg : null,
-    isVideo,
-    tags: [children.length > 1 ? "Carousel" : isVideo ? "Reel" : "Post"],
-  };
-}
-
-/* =========================================================
-   PROGRESSIVE FEED LOADERS (FAST FIRST BATCH + BACKGROUND)
-   ========================================================= */
-async function fetchFacebookPosts(onBatch) {
-  const { pageId, accessToken, since } = AUTO_SYNC.facebook;
-  if (!pageId || !accessToken) return [];
-
-  const sinceDate = new Date(`${since || "2026-01-01"}T00:00:00+08:00`);
-  const sinceUnix = Math.floor(sinceDate.getTime() / 1000);
-
-  const fields =
-    "message,story,created_time,permalink_url,full_picture,attachments{media_type,media,subattachments{media}}";
-  // Smaller first page (limit=20) so the first cards render in under a second
-  let nextUrl =
-    `https://graph.facebook.com/v21.0/${pageId}/posts` +
-    `?fields=${encodeURIComponent(fields)}` +
-    `&since=${sinceUnix}` +
-    `&limit=20` +
-    `&access_token=${encodeURIComponent(accessToken)}`;
-
-  const allPosts = [];
-
-  while (nextUrl) {
-    const res = await fetch(nextUrl);
-    const json = await res.json();
-    if (!res.ok || json.error) {
-      console.error("Facebook API error:", json.error || res.status);
-      break;
-    }
-
-    const batch = [];
-    for (const p of json.data || []) {
-      if (p.created_time && new Date(p.created_time) < sinceDate) continue;
-
-      const att = p.attachments?.data?.[0];
-      const subs = att?.subattachments?.data || [];
-      const collageImgs = subs.map((s) => s.media?.image?.src).filter(Boolean);
-      const singleImg = att?.media?.image?.src || p.full_picture || null;
-
-      if (collageImgs.length === 0 && !singleImg) continue;
-
-      const isVideo = att?.media_type === "video";
-      batch.push({
-        url: p.permalink_url,
-        title: cleanCaption(p.message || p.story, "Facebook Post"),
-        date: formatDateTag(p.created_time),
-        images: collageImgs.length > 1 ? collageImgs.slice(0, 4) : null,
-        extraCount: collageImgs.length > 4 ? collageImgs.length - 4 : 0,
-        image: collageImgs.length <= 1 ? collageImgs[0] || singleImg : null,
-        isVideo,
-        tags: [collageImgs.length > 1 ? "Collage" : isVideo ? "Video" : "Post"],
-      });
-    }
-
-    if (batch.length) {
-      allPosts.push(...batch);
-      onBatch?.(batch, allPosts);
-    }
-
-    // Bump limit to 100 for remaining background pages
-    nextUrl = json.paging?.next
-      ? json.paging.next.replace("limit=20", "limit=100")
-      : null;
-  }
-
-  return allPosts;
-}
-
-async function fetchInstagramPosts(onBatch) {
-  const { igAccountId, accessToken, beholdFeedUrl } = AUTO_SYNC.instagram;
-
-  if (beholdFeedUrl) {
-    const res = await fetch(beholdFeedUrl);
-    if (!res.ok) throw new Error("Behold feed error");
-    const data = await res.json();
-    const items = Array.isArray(data) ? data : data.posts || [];
-    const mapped = items.map(mapInstagramItem).filter(Boolean);
-    if (mapped.length) onBatch?.(mapped, mapped);
-    return mapped;
-  }
-
-  if (!accessToken) return [];
-
-  const fields =
-    "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,children{media_type,media_url,thumbnail_url}";
-
-  // Unified login (EAA...) uses graph.facebook.com/{igAccountId}/media
-  const baseUrl = accessToken.startsWith("IG")
-    ? "https://graph.instagram.com/me/media"
-    : `https://graph.facebook.com/v21.0/${igAccountId}/media`;
-
-  let nextUrl =
-    `${baseUrl}?fields=${encodeURIComponent(fields)}` +
-    `&limit=20` +
-    `&access_token=${encodeURIComponent(accessToken)}`;
-
-  const allPosts = [];
-
-  while (nextUrl) {
-    const res = await fetch(nextUrl);
-    const json = await res.json();
-    if (!res.ok || json.error) {
-      console.error("Instagram API error:", json.error || res.status);
-      break;
-    }
-
-    const batch = (json.data || []).map(mapInstagramItem).filter(Boolean);
-    if (batch.length) {
-      allPosts.push(...batch);
-      onBatch?.(batch, allPosts);
-    }
-
-    nextUrl = json.paging?.next
-      ? json.paging.next.replace("limit=20", "limit=100")
-      : null;
-  }
-
-  return allPosts;
-}
-
-async function fetchTikTokPosts(onBatch) {
-  const results = [];
-  let usedTikwm = false;
-
-  for (const post of SOCIAL_DATA.tiktok.posts) {
-    const cleanUrl = post.url.split("?")[0];
-    let hydrated = null;
-
-    try {
-      const res = await fetch(
-        `https://www.tiktok.com/oembed?url=${encodeURIComponent(cleanUrl)}`
-      );
-      if (res.ok) {
-        const data = await res.json();
-        if (data.thumbnail_url) {
-          hydrated = {
-            ...post,
-            url: cleanUrl,
-            image: data.thumbnail_url,
-            title: post.title || cleanCaption(data.title, "TikTok Video"),
-            isVideo: true,
-          };
-        }
-      }
-    } catch (err) {
-      console.warn("TikTok oEmbed failed, trying fallback:", cleanUrl, err);
-    }
-
-    if (!hydrated) {
-      if (usedTikwm) await sleep(1200);
-      usedTikwm = true;
-
-      try {
-        const res = await fetch(
-          `https://www.tikwm.com/api/?url=${encodeURIComponent(cleanUrl)}`
-        );
-        if (res.ok) {
-          const json = await res.json();
-          const d = json?.data;
-          if (d) {
-            const imgs =
-              Array.isArray(d.images) && d.images.length > 1 ? d.images.slice(0, 4) : null;
-            hydrated = {
-              ...post,
-              url: cleanUrl,
-              images: imgs,
-              extraCount: d.images?.length > 4 ? d.images.length - 4 : 0,
-              image: imgs ? null : d.cover || d.origin_cover || null,
-              title: post.title || cleanCaption(d.title, "TikTok Video"),
-              isVideo: !imgs,
-              tags: [imgs ? "Collage" : "Video"],
-            };
-          }
-        }
-      } catch (err) {
-        console.warn("TikTok fallback failed:", cleanUrl, err);
-      }
-    }
-
-    if (hydrated && hasVisual(hydrated)) {
-      results.push(hydrated);
-      onBatch?.([hydrated], results);
-    }
-  }
-
-  return results;
-}
 
 /* =========================================================
    1. ASCII SPIDER ("BUG IN THE CODE") BACKGROUND
@@ -562,7 +204,7 @@ function initInteractiveTitle() {
 }
 
 /* =========================================================
-   3. SWIPEABLE 3D CAROUSEL (PROGRESSIVE + LAZY IMAGES)
+   3. SWIPEABLE 3D CAROUSEL (INSTANT STATIC JSON)
    ========================================================= */
 function buildMediaHTML(post, eager) {
   const loadAttr = eager ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
@@ -574,37 +216,17 @@ function buildMediaHTML(post, eager) {
           i === post.images.length - 1 && post.extraCount
             ? `<div class="collage-more">+${post.extraCount}</div>`
             : "";
-        return `<div class="collage-tile"><img src="${src}" alt="${post.title || ""}" ${loadAttr} decoding="async" referrerpolicy="no-referrer" draggable="false" />${badge}</div>`;
+        return `<div class="collage-tile"><img src="${src}" alt="${post.title || ""}" ${loadAttr} decoding="async" draggable="false" />${badge}</div>`;
       })
       .join("");
     return `<div class="collage-grid count-${post.images.length}">${tiles}</div>`;
   }
 
   const playIcon = post.isVideo ? '<div class="video-play" aria-hidden="true"></div>' : "";
-  return `<img src="${post.image}" alt="${post.title || ""}" ${loadAttr} decoding="async" referrerpolicy="no-referrer" draggable="false" />${playIcon}`;
+  return `<img src="${post.image}" alt="${post.title || ""}" ${loadAttr} decoding="async" draggable="false" />${playIcon}`;
 }
 
-function createCardElement(post, idx) {
-  const card = document.createElement("article");
-  card.className = "post-card";
-  card.dataset.index = String(idx);
-  card.dataset.url = post.url || "";
-  card.innerHTML = `
-    <div class="card-media">${buildMediaHTML(post, idx < 3)}</div>
-    <div class="card-overlay">
-      <span class="card-date">${post.date || ""}</span>
-      <div class="card-bottom">
-        <h2>${post.title || "View Post"}</h2>
-        <div class="card-tags">
-          ${(post.tags || []).map((t) => `<span class="card-tag">${t}</span>`).join("")}
-        </div>
-      </div>
-    </div>
-  `;
-  return card;
-}
-
-function initSocialCarousel() {
+async function initSocialCarousel() {
   const dom = {
     track: document.getElementById("carousel-track"),
     viewport: document.getElementById("carousel-viewport"),
@@ -625,13 +247,13 @@ function initSocialCarousel() {
     wheelLocked: false,
   };
 
-  const memoryCache = new Map();
-  const activeFetches = new Map();
-  const loaders = {
-    facebook: fetchFacebookPosts,
-    instagram: fetchInstagramPosts,
-    tiktok: fetchTikTokPosts,
-  };
+  let allFeeds = { facebook: [], instagram: [], tiktok: [] };
+  try {
+    const res = await fetch("data/socials.json");
+    if (res.ok) allFeeds = await res.json();
+  } catch (err) {
+    console.error("Run `node sync-socials.mjs` to generate data/socials.json:", err);
+  }
 
   function updateCarousel(liveOffsetPx = 0) {
     const cards = dom.track.querySelectorAll(".post-card");
@@ -669,103 +291,47 @@ function initSocialCarousel() {
     updateCarousel(0);
   }
 
-  function attachBrokenImageGuard(card) {
-    card.querySelectorAll("img").forEach((img) => {
-      img.addEventListener("error", () => {
-        if (!card.isConnected) return;
-        card.remove();
-        const remaining = dom.track.querySelectorAll(".post-card").length;
-        state.activeIndex = Math.max(0, Math.min(state.activeIndex, remaining - 1));
-        updateCarousel(0);
-      });
-    });
-  }
-
-  function appendCards(posts, animateEntrance = false) {
-    const startIdx = dom.track.querySelectorAll(".post-card").length;
-    const fragment = document.createDocumentFragment();
-    const addedCards = [];
-
-    posts.forEach((post, i) => {
-      const card = createCardElement(post, startIdx + i);
-      attachBrokenImageGuard(card);
-      if (animateEntrance) {
-        card.style.transition = "none";
-        card.style.opacity = "0";
-      }
-      fragment.appendChild(card);
-      addedCards.push(card);
-    });
-
-    dom.track.appendChild(fragment);
-
-    if (animateEntrance) {
-      updateCarousel(240);
-      void dom.track.offsetWidth;
-      addedCards.forEach((card) => {
-        card.style.transition = "";
-      });
-      requestAnimationFrame(() => updateCarousel(0));
-    } else {
-      updateCarousel(0);
-    }
-  }
-
-  function startBackgroundFetch(platformKey) {
-    if (memoryCache.has(platformKey) || activeFetches.has(platformKey)) return;
-
-    const cached = readSessionCache(platformKey);
-    if (cached) {
-      memoryCache.set(platformKey, cached);
-      return;
-    }
-
-    const promise = loaders[platformKey]((batch) => {
-      if (state.platform !== platformKey) return;
-      const isFirstBatch = dom.track.querySelectorAll(".post-card").length === 0;
-      appendCards(batch, isFirstBatch);
-    })
-      .then((allPosts) => {
-        const clean = allPosts.filter(hasVisual);
-        memoryCache.set(platformKey, clean);
-        writeSessionCache(platformKey, clean);
-        if (state.platform === platformKey && dom.track.querySelectorAll(".post-card").length === 0) {
-          dom.counter.textContent = "00 / 00";
-        }
-        return clean;
-      })
-      .catch((err) => {
-        console.error(`Failed loading ${platformKey}:`, err);
-        return [];
-      })
-      .finally(() => {
-        activeFetches.delete(platformKey);
-      });
-
-    activeFetches.set(platformKey, promise);
-  }
-
   function renderPlatform(platformKey) {
     state.platform = platformKey;
     state.activeIndex = 0;
     state.dragDeltaX = 0;
 
-    const meta = SOCIAL_DATA[platformKey];
+    const meta = PLATFORM_META[platformKey];
+    const posts = allFeeds[platformKey] || [];
     dom.desc.textContent = meta.description;
     dom.visitBtn.href = meta.profileUrl;
-    dom.track.innerHTML = "";
-    dom.counter.textContent = "...";
 
-    // Instant load from memory or sessionStorage cache if available
-    const cached = memoryCache.get(platformKey) || readSessionCache(platformKey);
-    if (cached) {
-      memoryCache.set(platformKey, cached);
-      appendCards(cached, true);
-      return;
-    }
+    dom.track.innerHTML = posts
+      .map(
+        (post, idx) => `
+        <article class="post-card" data-index="${idx}" data-url="${post.url}">
+          <div class="card-media">${buildMediaHTML(post, idx < 3)}</div>
+          <div class="card-overlay">
+            <span class="card-date">${post.date || ""}</span>
+            <div class="card-bottom">
+              <h2>${post.title || "View Post"}</h2>
+              <div class="card-tags">
+                ${(post.tags || []).map((t) => `<span class="card-tag">${t}</span>`).join("")}
+              </div>
+            </div>
+          </div>
+        </article>`
+      )
+      .join("");
 
-    // Otherwise stream batches in progressively as soon as page 1 returns
-    startBackgroundFetch(platformKey);
+    // Entrance glide
+    const cards = dom.track.querySelectorAll(".post-card");
+    cards.forEach((card) => {
+      card.style.transition = "none";
+      card.style.opacity = "0";
+    });
+    updateCarousel(240);
+
+    void dom.track.offsetWidth;
+    cards.forEach((card) => {
+      card.style.transition = "";
+    });
+    requestAnimationFrame(() => updateCarousel(0));
   }
 
   // Pointer drag + click-to-open
@@ -840,13 +406,7 @@ function initSocialCarousel() {
   });
 
   window.addEventListener("resize", () => updateCarousel(0));
-
-  // Load Facebook first, then quietly prefetch Instagram & TikTok after 1.5s
   renderPlatform("facebook");
-  setTimeout(() => {
-    startBackgroundFetch("instagram");
-    startBackgroundFetch("tiktok");
-  }, 1500);
 }
 
 /* =========================================================

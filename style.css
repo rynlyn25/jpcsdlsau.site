@@ -316,3 +316,83 @@ body {
 .envelope.is-extracted .paper-hint {
   display: none;
 }
+/* =========================================================
+   ENVELOPE RARITY PULL CARD
+   ========================================================= */
+.envelope.is-extracted .env-paper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 24px;
+}
+
+.paper-inner {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pull-card {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.pull-frame {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pull-frame img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.rarity-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 6px 14px;
+  border-radius: 999px;
+}
+
+.rarity-common {
+  background: #e5e2d8;
+  color: #4f463d;
+}
+
+.rarity-uncommon {
+  background: #d8f3dc;
+  color: #1b6b3a;
+}
+
+.rarity-rare {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.rarity-legendary {
+  background: linear-gradient(135deg, #ffe082, #d49b35);
+  color: #4a2d00;
+  box-shadow: 0 0 18px rgba(212, 155, 53, 0.65);
+}
+
+.envelope.is-extracted .env-paper.pull-legendary {
+  border: 3px solid #d49b35;
+  box-shadow: 0 0 40px rgba(255, 215, 100, 0.75), 0 24px 50px rgba(0, 0, 0, 0.45);
+}
