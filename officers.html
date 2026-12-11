@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Officers — JPCS DLSAU</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --ink: #121c16;
+      --muted: #5d6e63;
+      --accent: #2d7a53;
+      --line: #9eb5a6;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(74, 222, 128, 0.28) 0%, transparent 48%),
+        radial-gradient(circle at 82% 22%, rgba(16, 185, 129, 0.22) 0%, transparent 50%),
+        radial-gradient(circle at 50% 62%, rgba(134, 239, 172, 0.26) 0%, transparent 58%),
+        radial-gradient(circle at 50% 100%, rgba(22, 163, 74, 0.18) 0%, transparent 55%),
+        linear-gradient(180deg, #f3faf5 0%, #ebf5ee 65%, #dcece1 100%);
+      background-attachment: fixed;
+      color: var(--ink);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    .page-header {
+      width: min(1240px, 92vw);
+      margin: 0 auto;
+      padding: 32px 0 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 28px;
+      flex-wrap: wrap;
+    }
+
+    .header-left {
+      max-width: 560px;
+    }
+
+    .back-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 16px;
+      padding: 7px 15px;
+      border-radius: 999px;
+      border: 1px solid rgba(20, 22, 27, 0.12);
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .back-pill:hover {
+      background: #ffffff;
+      transform: translateX(-2px);
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .eyebrow .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .page-header h1 {
+      font-size: clamp(2.1rem, 4.4vw, 3.35rem);
+      font-weight: 600;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+    }
+
+    .page-header h1 span {
+      display: block;
+      color: var(--accent);
+    }
+
+    .header-right {
+      max-width: 280px;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .team-count {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 12px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #5b6170;
+    }
+
+    .team-count::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4bb89c;
+    }
+
+    /* Hanging clothesline rows */
+    .clothesline-gallery {
+      width: min(1240px, 94vw);
+      margin: 14px auto 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 56px;
+      flex: 1;
+    }
+
+    .wire-row {
+      position: relative;
+      padding-top: 64px;
+    }
+
+    .wire-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 70px;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .wire-path {
+      fill: none;
+      stroke: var(--line);
+      stroke-width: 1.5;
+    }
+
+    /* Centered flexible row matching 3 / 4 / 2 officers cleanly */
+    .cards-grid {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 28px;
+      flex-wrap: nowrap;
+    }
+
+    /* Hanger wrapper */
+    .badge-hanger {
+      position: relative;
+      flex: 0 1 264px;
+      width: 100%;
+      max-width: 264px;
+      padding-top: var(--drop, 24px);
+    }
+
+    /* Pin & string mathematically locked onto the curved wire */
+    .lanyard-pin {
+      position: absolute;
+      top: calc(var(--wire-y, 24px) - 64px - 3.5px);
+      left: 50%;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #9ca3af;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .lanyard-string {
+      position: absolute;
+      top: calc(var(--wire-y, 24px) - 64px);
+      left: 50%;
+      width: 1.5px;
+      height: calc(64px - var(--wire-y, 24px) + var(--drop, 24px));
+      background: var(--line);
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Pendulum sway container anchored at the lanyard clip */
+    .badge-swing {
+      position: relative;
+      transform-origin: 50% -18px;
+      animation: gentle-sway var(--sway-dur, 5.5s) ease-in-out var(--sway-delay, 0s) infinite alternate;
+      perspective: 1200px;
+    }
+
+    .badge-hanger:hover .badge-swing {
+      animation-play-state: paused;
+    }
+
+    @keyframes gentle-sway {
+      0%   { transform: rotate(calc(var(--tilt, 0deg) - 1.2deg)); }
+      100% { transform: rotate(calc(var(--tilt, 0deg) + 1.2deg)); }
+    }
+
+    /* Metallic clip / grommet on top of card */
+    .badge-clip {
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      width: 20px;
+      height: 17px;
+      transform: translateX(-50%);
+      border-radius: 6px;
+      background: linear-gradient(180deg, #dde1e8 0%, #9aa1ad 100%);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    .badge-clip::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #f5f6f8;
+      transform: translateX(-50%);
+    }
+
+    /* Interactive 3D tilt shell */
+    .badge-tilt {
+      width: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .badge-hanger.is-hovering .badge-tilt {
+      transition: transform 0.08s ease-out;
+    }
+
+    /* 3D flippable card */
+    .badge-card {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4.25;
+      transform-style: preserve-3d;
+      transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    .badge-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .badge-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+      box-shadow:
+        0 24px 44px rgba(18, 22, 33, 0.11),
+        0 4px 10px rgba(18, 22, 33, 0.06);
+    }
+
+    /* FRONT FACE */
+    .badge-front {
+      background: #ffffff;
+      padding: 14px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid rgba(20, 22, 27, 0.06);
+    }
+
+    .front-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #9ba1ad;
+      margin-bottom: 10px;
+    }
+
+    .photo-box {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--tint, #e9e6f3);
+      margin-bottom: 14px;
+    }
+
+    .photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .officer-role {
+      font-size: 1.04rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .officer-name {
+      margin-top: 3px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .front-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid rgba(20, 22, 27, 0.07);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .front-footer span {
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #7e8490;
+    }
+
+    .circle-arrow {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #1a1d24;
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.74rem;
+      transition: transform 0.25s ease;
+    }
+
+    .badge-hanger:hover .circle-arrow {
+      transform: rotate(45deg);
+    }
+
+    /* Rainbow holographic foil sheen on BOTH front & back */
+    .holo-sheen {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background:
+        radial-gradient(
+          circle at var(--mx, 50%) var(--my, 50%),
+          rgba(255, 255, 255, 0.62) 0%,
+          rgba(196, 181, 253, 0.28) 22%,
+          rgba(165, 243, 252, 0.22) 42%,
+          rgba(253, 230, 138, 0.16) 60%,
+          transparent 78%
+        );
+      mix-blend-mode: overlay;
+      transition: opacity 0.28s ease;
+    }
+
+    .badge-hanger.is-hovering .holo-sheen {
+      opacity: 1;
+    }
+
+    /* BACK FACE (Iridescent Holographic Card) */
+    .badge-back {
+      transform: rotateY(180deg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      color: #1c202a;
+      background:
+        radial-gradient(circle at var(--mx, 30%) var(--my, 25%), rgba(255, 255, 255, 0.85), transparent 52%),
+        linear-gradient(
+          var(--holo-angle, 135deg),
+          #cfeaf7 0%,
+          #f4f5c8 28%,
+          #e8d5fa 58%,
+          #cde0fb 82%,
+          #d7f5e9 100%
+        );
+      border: 1px solid rgba(255, 255, 255, 0.85);
+    }
+
+    .back-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(28, 32, 42, 0.62);
+      margin-bottom: 14px;
+    }
+
+    .flip-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.72);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      color: #1c202a;
+    }
+
+    .back-profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .back-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      flex-shrink: 0;
+    }
+
+    .back-profile h3 {
+      font-size: 0.92rem;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .back-profile p {
+      font-size: 0.7rem;
+      color: rgba(28, 32, 42, 0.68);
+      margin-top: 2px;
+    }
+
+    .back-bio {
+      font-size: 0.74rem;
+      line-height: 1.5;
+      color: rgba(28, 32, 42, 0.82);
+      margin-bottom: 14px;
+    }
+
+    .back-section-label {
+      font-size: 0.56rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(28, 32, 42, 0.52);
+      margin-bottom: 6px;
+    }
+
+    .back-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #1e2330;
+    }
+
+    .back-list li {
+      padding-bottom: 5px;
+      border-bottom: 1px solid rgba(28, 32, 42, 0.1);
+    }
+
+    .back-bottom {
+      margin-top: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 8px;
+      padding-top: 10px;
+    }
+
+    .connect-label {
+      font-size: 0.55rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(28, 32, 42, 0.55);
+    }
+
+    .connect-handle {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #1c202a;
+      margin-top: 2px;
+    }
+
+    .mini-qr {
+      width: 44px;
+      height: 44px;
+      padding: 4px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.86);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .mini-qr span {
+      background: #1c202a;
+      border-radius: 1px;
+    }
+
+    .mini-qr span.off {
+      background: transparent;
+    }
+
+    /* Footer */
+    .page-footer {
+      width: min(1240px, 92vw);
+      margin: auto auto 0;
+      padding: 18px 0 26px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #8f96a3;
+    }
+
+    @media (max-width: 960px) {
+      .cards-grid {
+        flex-wrap: wrap;
+      }
+
+      .wire-svg,
+      .lanyard-string,
+      .lanyard-pin {
+        display: none;
+      }
+
+      .wire-row {
+        padding-top: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="page-header">
+    <div class="header-left">
+      <a href="index.html" class="back-pill">&larr; Corkboard</a>
+      <div class="eyebrow">
+        <span class="dot"></span>
+        JPCS DLSAU &middot; Executive Officers
+      </div>
+      <h1>
+        Meet the people
+        <span>behind the work.</span>
+      </h1>
+    </div>
+
+    <div class="header-right">
+      Different minds, shared curiosity. The student leaders building projects, events, and community together.
+      <div class="team-count" id="team-count">09 Officers, One Team</div>
+    </div>
+  </header>
+
+  <main id="clothesline-gallery" class="clothesline-gallery"></main>
+
+  <footer class="page-footer">
+    <span>The people make the work.</span>
+    <span>Hover to shimmer &middot; Click / tap to flip</span>
+  </footer>
+
+<script>
+    // =========================================================
+    // 1. DEFAULT FACEBOOK-STYLE BLANK AVATAR & OFFICERS DATA
+    // =========================================================
+    const IMAGE_FOLDER = "images/officers/";
+
+    // Classic blank profile silhouette (used when file is null)
+    const DEFAULT_AVATAR =
+      "data:image/svg+xml;utf8," +
+      encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+          <rect width="200" height="200" fill="#cfd4dc"/>
+          <circle cx="100" cy="76" r="36" fill="#ffffff"/>
+          <path d="M36 184c4-36 30-56 64-56s60 20 64 56v16H36v-16z" fill="#ffffff"/>
+        </svg>
+      `);
+
+    const OFFICER_ROWS = [
+      // Line 1: President & Vice Presidents (#01 - #03)
+      [
+        {
+          file: "20.jpg",
+          role: "President",
+          name: "JPCS DLSAU",
+          bio: "Leads the organization's vision, initiatives, and partnerships across the university.",
+          highlights: ["Executive Direction", "Community & Strategy"],
+          contact: "@jpcsdlsau",
+          tint: "#ebd7f2",
+        },
+        {
+          file: "30.jpg",
+          role: "VP Internal",
+          name: "JPCS DLSAU",
+          bio: "Oversees internal committees, member welfare, and smooth day-to-day operations.",
+          highlights: ["Committee Operations", "Member Engagement"],
+          contact: "@jpcsdlsau",
+          tint: "#f2d39c",
+        },
+        {
+          file: "40.jpg",
+          role: "VP External",
+          name: "JPCS DLSAU",
+          bio: "Connects JPCS with partner organizations, sponsors, and inter-school tech communities.",
+          highlights: ["External Partnerships", "Outreach & Events"],
+          contact: "@jpcsdlsau",
+          tint: "#d7e8f7",
+        },
+      ],
+
+      // Line 2: Secretary, Associate Secretary, Treasurer, Auditor (#04 - #07)
+      [
+        {
+          file: "50.jpg",
+          role: "Secretary",
+          name: "JPCS DLSAU",
+          bio: "Keeps official records, meeting minutes, and organizational documentation organized.",
+          highlights: ["Documentation", "Official Correspondence"],
+          contact: "@jpcsdlsau",
+          tint: "#e3e6ee",
+        },
+        {
+          file: "60.jpg",
+          role: "Associate Secretary",
+          name: "JPCS DLSAU",
+          bio: "Supports scheduling, attendance tracking, and seamless administrative coordination.",
+          highlights: ["Records Support", "Event Coordination"],
+          contact: "@jpcsdlsau",
+          tint: "#dcefe8",
+        },
+        {
+          file: "70.jpg",
+          role: "Treasurer",
+          name: "JPCS DLSAU",
+          bio: "Manages organizational funds, event budgets, and transparent financial planning.",
+          highlights: ["Budget Management", "Financial Planning"],
+          contact: "@jpcsdlsau",
+          tint: "#f5dfd7",
+        },
+        {
+          file: "80.jpg",
+          role: "Auditor",
+          name: "JPCS DLSAU",
+          bio: "Reviews financial reports and ensures accountability across every JPCS project.",
+          highlights: ["Financial Auditing", "Compliance & Review"],
+          contact: "@jpcsdlsau",
+          tint: "#e6dff5",
+        },
+      ],
+
+      // Line 3: Class Representatives (#08 - #11)
+      [
+        {
+          file: null,
+          role: "1st Year Representative",
+          name: "JPCS DLSAU",
+          bio: "Welcomes freshmen Computer Science students and connects them with JPCS activities.",
+          highlights: ["1st Year Liaison", "Freshman Onboarding"],
+          contact: "@jpcsdlsau",
+          tint: "#cfd4dc",
+        },
+        {
+          file: "90.jpg",
+          role: "2nd Year Representative",
+          name: "JPCS DLSAU",
+          bio: "Bridges sophomore Computer Science students with JPCS events and initiatives.",
+          highlights: ["2nd Year Liaison", "Student Voice"],
+          contact: "@jpcsdlsau",
+          tint: "#d9edf2",
+        },
+        {
+          file: "100.jpg",
+          role: "3rd Year Representative",
+          name: "JPCS DLSAU",
+          bio: "Represents junior students and helps drive academic and tech community activities.",
+          highlights: ["3rd Year Liaison", "Community Building"],
+          contact: "@jpcsdlsau",
+          tint: "#f3e3c6",
+        },
+        {
+          file: null,
+          role: "4th Year Representative",
+          name: "JPCS DLSAU",
+          bio: "Guides senior involvement and shares capstone and career-readiness insights.",
+          highlights: ["4th Year Liaison", "Senior Mentorship"],
+          contact: "@jpcsdlsau",
+          tint: "#cfd4dc",
+        },
+      ],
+    ];
+
+    const gallery = document.getElementById("clothesline-gallery");
+    const totalOfficers = OFFICER_ROWS.reduce((sum, row) => sum + row.length, 0);
+    document.getElementById("team-count").textContent =
+      `${String(totalOfficers).padStart(2, "0")} Officers, One Team`;
+
+    const ROW_TILTS = [-2.2, 1.3, -1.1, 2.1];
+    const ROW_DROPS = [14, 34, 22, 16];
+
+    function buildMiniQr(seed) {
+      let html = "";
+      for (let i = 0; i < 25; i++) {
+        const isCorner =
+          (i < 2 || i === 5 || i === 6) ||
+          (i === 3 || i === 4 || i === 8 || i === 9) ||
+          (i === 15 || i === 16 || i === 20 || i === 21);
+        const on = isCorner || ((seed * 17 + i * 13) % 3 !== 0);
+        html += `<span class="${on ? "" : "off"}"></span>`;
+      }
+      return html;
+    }
+
+    function createBadgeCard(officer, globalIdx, colIdx) {
+      const num = `#${String(globalIdx + 1).padStart(2, "0")}`;
+      const imgSrc = officer.file ? `${IMAGE_FOLDER}${officer.file}` : DEFAULT_AVATAR;
+
+      const hanger = document.createElement("div");
+      hanger.className = "badge-hanger";
+      hanger.style.setProperty("--tilt", `${ROW_TILTS[colIdx % 4]}deg`);
+      hanger.style.setProperty("--drop", `${ROW_DROPS[colIdx % 4]}px`);
+      hanger.style.setProperty("--sway-dur", `${(4.6 + (globalIdx % 4) * 0.65).toFixed(2)}s`);
+      hanger.style.setProperty("--sway-delay", `${(-globalIdx * 0.9).toFixed(2)}s`);
+
+      hanger.innerHTML = `
+        <div class="lanyard-pin"></div>
+        <div class="lanyard-string"></div>
+
+        <div class="badge-swing">
+          <div class="badge-clip"></div>
+          <div class="badge-tilt">
+            <div class="badge-card" role="button" tabindex="0" aria-label="${officer.role} profile card">
+              <!-- FRONT -->
+              <div class="badge-face badge-front">
+                <div class="front-meta">
+                  <span>JPCS &middot; OFFICERS</span>
+                  <span>${num}</span>
+                </div>
+
+                <div class="photo-box" style="--tint: ${officer.tint};">
+                  <img src="${imgSrc}" alt="${officer.role}" draggable="false" />
+                </div>
+
+                <div class="officer-role">${officer.role}</div>
+                <div class="officer-name">${officer.name}</div>
+
+                <div class="front-footer">
+                  <span>View Profile</span>
+                  <span class="circle-arrow">&nearr;</span>
+                </div>
+
+                <div class="holo-sheen"></div>
+              </div>
+
+              <!-- BACK (HOLOGRAPHIC) -->
+              <div class="badge-face badge-back">
+                <div class="back-top">
+                  <span>Profile / ${num}</span>
+                  <span class="flip-icon">&larrhk;</span>
+                </div>
+
+                <div class="back-profile">
+                  <img class="back-avatar" src="${imgSrc}" alt="${officer.role}" draggable="false" />
+                  <div>
+                    <h3>${officer.role}</h3>
+                    <p>${officer.name}</p>
+                  </div>
+                </div>
+
+                <p class="back-bio">${officer.bio}</p>
+
+                <div class="back-section-label">Focus Areas</div>
+                <ul class="back-list">
+                  ${officer.highlights.map((h) => `<li>${h}</li>`).join("")}
+                </ul>
+
+                <div class="back-bottom">
+                  <div>
+                    <div class="connect-label">Let's Connect</div>
+                    <div class="connect-handle">${officer.contact}</div>
+                  </div>
+                  <div class="mini-qr" aria-hidden="true">${buildMiniQr(globalIdx + 1)}</div>
+                </div>
+
+                <div class="holo-sheen"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const tiltBox = hanger.querySelector(".badge-tilt");
+      const card = hanger.querySelector(".badge-card");
+
+      const toggleFlip = () => card.classList.toggle("is-flipped");
+      card.addEventListener("click", toggleFlip);
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleFlip();
+        }
+      });
+
+      hanger.addEventListener("pointerenter", () => {
+        hanger.classList.add("is-hovering");
+      });
+
+      hanger.addEventListener("pointermove", (e) => {
+        const rect = card.getBoundingClientRect();
+        const px = (e.clientX - rect.left) / rect.width;
+        const py = (e.clientY - rect.top) / rect.height;
+
+        const rotY = (px - 0.5) * 22;
+        const rotX = (0.5 - py) * 18;
+        const holoAngle = Math.round(110 + px * 70);
+
+        tiltBox.style.transform = `rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg)`;
+        card.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
+        card.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
+        card.style.setProperty("--holo-angle", `${holoAngle}deg`);
+      });
+
+      hanger.addEventListener("pointerleave", () => {
+        hanger.classList.remove("is-hovering");
+        tiltBox.style.transform = "rotateX(0deg) rotateY(0deg)";
+      });
+
+      return hanger;
+    }
+
+    // Build all 3 officer rows
+    let globalIndex = 0;
+    OFFICER_ROWS.forEach((rowOfficers) => {
+      const row = document.createElement("section");
+      row.className = "wire-row";
+
+      row.innerHTML = `
+        <svg class="wire-svg" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true">
+          <path class="wire-path" d="M 0,10 Q 600,52 1200,10" />
+        </svg>
+        <div class="cards-grid"></div>
+      `;
+
+      const grid = row.querySelector(".cards-grid");
+      rowOfficers.forEach((officer, colIdx) => {
+        grid.appendChild(createBadgeCard(officer, globalIndex++, colIdx));
+      });
+
+      gallery.appendChild(row);
+    });
+
+    // Lock every pin onto the exact curved wire height
+    function alignLanyardsToWire() {
+      document.querySelectorAll(".wire-row").forEach((row) => {
+        const rowRect = row.getBoundingClientRect();
+        if (!rowRect.width) return;
+
+        row.querySelectorAll(".badge-hanger").forEach((hanger) => {
+          const rect = hanger.getBoundingClientRect();
+          const centerX = rect.left + rect.width / 2;
+          const t = Math.max(0, Math.min(1, (centerX - rowRect.left) / rowRect.width));
+          const wireY = (1 - t) * (1 - t) * 10 + 2 * (1 - t) * t * 52 + t * t * 10;
+          hanger.style.setProperty("--wire-y", `${wireY.toFixed(1)}px`);
+        });
+      });
+    }
+
+    alignLanyardsToWire();
+    window.addEventListener("resize", alignLanyardsToWire);
+  </script>
+</body>
+</html>

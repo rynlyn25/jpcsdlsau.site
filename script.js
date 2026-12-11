@@ -4,8 +4,7 @@
 const STICKER_PAGES = {
   "polaroid-jpcs": "jpcs-socials.html",
   "cat-setup": "multimedia-crate.html",
-  // Add more sticker redirects here anytime, e.g.:
-  // "calendar": "events.html",
+  "smiski": "officers.html",
 };
 
 const REDIRECT_DELAY_MS = 3000;
