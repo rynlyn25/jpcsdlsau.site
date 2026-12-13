@@ -9,6 +9,7 @@ const STICKER_PAGES = {
   "mei": "deans-list.html",
   "calendar": "aol-instant-messenger.html",
   "phone": "contact-claw.html",
+  "receiptify": "receipt.html",
 };
 
 const REDIRECT_DELAY_MS = 2000;

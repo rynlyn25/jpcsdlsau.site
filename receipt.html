@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JPCS DLSAU — Thermal Receipt</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    /* =========================================================
+       BASE & STUDIO STAGE
+       ========================================================= */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-dark: #0c0d10;
+      --printer-top: #2f3440;
+      --printer-body: #20242d;
+      --printer-deep: #151820;
+      --paper-bg: #f6f4ee;
+      --paper-ink: #1b1b1b;
+      --paper-muted: #4b4b4b;
+      --accent-orange: #e67e45;
+      --accent-green: #22c55e;
+      --jpcs-green: #1f8a4c;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 50% 35%, #1d2029 0%, #0e1015 58%, #07080b 100%);
+      color: #f3f4f6;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      overflow: hidden;
+      padding: 20px 16px 34px;
+    }
+
+    /* =========================================================
+       TOP BAR
+       ========================================================= */
+    .top-bar {
+      position: fixed;
+      top: 18px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    .glass-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #f3f4f6;
+      font-size: 0.86rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+
+    .glass-pill:hover {
+      background: rgba(255, 255, 255, 0.15);
+      transform: translateY(-1px);
+    }
+
+    .status-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.74rem;
+      letter-spacing: 0.08em;
+      color: #d1d5db;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.8);
+    }
+
+    /* =========================================================
+       PRINTER + PAPER STAGE
+       ========================================================= */
+    .stage {
+      position: relative;
+      width: min(460px, 94vw);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 10;
+    }
+
+    /* Paper emerges strictly from inside the top slot */
+    .paper-mask {
+      position: relative;
+      width: 300px;
+      height: min(50vh, 420px);
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      margin-bottom: -26px;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    .live-receipt-wrap {
+      width: 276px;
+      transform: translateY(102%);
+      transition: transform 65ms cubic-bezier(0.22, 0.9, 0.35, 1);
+      will-change: transform;
+      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.45));
+    }
+
+    .live-receipt-wrap.is-tearing {
+      transition: transform 280ms cubic-bezier(0.2, 1.15, 0.4, 1);
+      transform: translateY(-18px) rotate(-1.4deg) !important;
+    }
+
+    /* =========================================================
+       MATTE CHARCOAL THERMAL PRINTER CHASSIS
+       ========================================================= */
+    .printer {
+      position: relative;
+      width: 100%;
+      z-index: 15;
+      filter: drop-shadow(0 28px 46px rgba(0, 0, 0, 0.75));
+    }
+
+    /* Sloped Top Deck */
+    .printer-top {
+      position: relative;
+      width: 92%;
+      height: 92px;
+      margin: 0 auto;
+      background: linear-gradient(180deg, #323846 0%, #262b36 100%);
+      border-radius: 26px 26px 10px 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        inset 0 6px 14px rgba(255, 255, 255, 0.05),
+        inset 0 -10px 16px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: perspective(600px) rotateX(18deg);
+      transform-origin: bottom center;
+    }
+
+    /* Recessed Paper Slot */
+    .paper-slot {
+      width: 74%;
+      height: 20px;
+      border-radius: 7px;
+      background: linear-gradient(180deg, #090a0d 0%, #151820 100%);
+      box-shadow:
+        inset 0 4px 10px rgba(0, 0, 0, 0.95),
+        0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    /* Main Front Body */
+    .printer-front {
+      position: relative;
+      width: 100%;
+      height: 156px;
+      margin-top: -12px;
+      border-radius: 26px 26px 30px 30px;
+      background: linear-gradient(180deg, #272c37 0%, #1c2029 55%, #151820 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      border-bottom: 4px solid #0d0f14;
+      box-shadow:
+        inset 0 2px 6px rgba(255, 255, 255, 0.08),
+        inset 0 -14px 20px rgba(0, 0, 0, 0.45);
+      padding: 26px 28px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    /* Left Recessed Grill / LED Display */
+    .printer-display {
+      position: relative;
+      flex: 1;
+      height: 64px;
+      border-radius: 16px;
+      background:
+        radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(180deg, #090a0d 0%, #111319 100%);
+      background-size: 5px 5px, 100% 100%;
+      box-shadow:
+        inset 0 5px 12px rgba(0, 0, 0, 0.95),
+        0 1px 0 rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 16px;
+      overflow: hidden;
+    }
+
+    .display-label {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.62rem;
+      letter-spacing: 0.14em;
+      color: #6b7280;
+      text-transform: uppercase;
+    }
+
+    .display-status {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.86rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #4ade80;
+      text-shadow: 0 0 8px rgba(74, 222, 128, 0.45);
+      margin-top: 2px;
+    }
+
+    /* Right Tactile Buttons (Orange + White like reference) */
+    .printer-controls {
+      display: flex;
+      align-items: flex-end;
+      gap: 16px;
+    }
+
+    .btn-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      position: relative;
+    }
+
+    .led-pip {
+      position: absolute;
+      top: -15px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.9);
+      transition: opacity 0.15s ease;
+    }
+
+    .led-pip.is-blinking {
+      animation: blinkLed 0.35s steps(2, start) infinite;
+    }
+
+    @keyframes blinkLed {
+      50% { opacity: 0.2; }
+    }
+
+    .hw-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      position: relative;
+    }
+
+    .hw-btn--orange {
+      background: radial-gradient(circle at 35% 30%, #f49b65 0%, #e0713b 70%, #b85122 100%);
+      box-shadow:
+        0 4px 0 #7c3312,
+        0 6px 12px rgba(0, 0, 0, 0.55),
+        inset 0 2px 3px rgba(255, 255, 255, 0.35);
+    }
+
+    .hw-btn--white {
+      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #e5e7eb 72%, #cbd5e1 100%);
+      box-shadow:
+        0 4px 0 #8a94a6,
+        0 6px 12px rgba(0, 0, 0, 0.55),
+        inset 0 2px 3px rgba(255, 255, 255, 0.8);
+    }
+
+    .hw-btn:active {
+      transform: translateY(3px);
+      box-shadow:
+        0 1px 0 rgba(0, 0, 0, 0.5),
+        0 2px 5px rgba(0, 0, 0, 0.5);
+    }
+
+    .hw-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .hw-label {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.58rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: #9ca3af;
+      text-transform: uppercase;
+      user-select: none;
+    }
+
+    /* =========================================================
+       JPCS DIE-CUT STICKERS ON THE PRINTER CHASSIS
+       ========================================================= */
+    .sticker {
+      position: absolute;
+      user-select: none;
+      pointer-events: none;
+      filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.45));
+      z-index: 20;
+    }
+
+    .sticker-jpcs {
+      top: -16px;
+      left: 24px;
+      transform: rotate(-8deg);
+      background: #14532d;
+      color: #ffffff;
+      border: 3px solid #ffffff;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-family: "Inter", sans-serif;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .sticker-jpcs span {
+      color: #86efac;
+    }
+
+    .sticker-code {
+      top: -14px;
+      right: 26px;
+      transform: rotate(9deg);
+      background: #facc15;
+      color: #111827;
+      border: 3px solid #ffffff;
+      border-radius: 10px;
+      padding: 3px 8px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+
+    .sticker-est {
+      bottom: 10px;
+      left: 26px;
+      transform: rotate(4deg);
+      background: #ffffff;
+      color: #14532d;
+      border: 2.5px solid #ffffff;
+      outline: 1.5px dashed #16a34a;
+      outline-offset: -4px;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.56rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+
+    .sticker-star {
+      bottom: 8px;
+      right: 146px;
+      transform: rotate(-14deg);
+      background: #22c55e;
+      color: #052e16;
+      border: 2.5px solid #ffffff;
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.56rem;
+      font-weight: 800;
+    }
+
+    /* =========================================================
+       THERMAL RECEIPT PAPER (SHARED BY LIVE FEED & POPUP)
+       ========================================================= */
+    .receipt-paper {
+      position: relative;
+      width: 100%;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(0, 0, 0, 0.03), transparent 45%),
+        radial-gradient(circle at 80% 70%, rgba(0, 0, 0, 0.035), transparent 50%),
+        linear-gradient(180deg, #faf8f3 0%, #f3f0e8 50%, #f8f6f0 100%);
+      color: var(--paper-ink);
+      font-family: "JetBrains Mono", monospace;
+      padding: 22px 18px 20px;
+      line-height: 1.45;
+      font-size: 11px;
+    }
+
+    /* Serrated Zigzag Top & Bottom Thermal Edges */
+    .receipt-paper::before,
+    .receipt-paper::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 8px;
+      background-size: 12px 8px;
+      background-repeat: repeat-x;
+    }
+
+    .receipt-paper::before {
+      top: -8px;
+      background-image:
+        linear-gradient(135deg, transparent 50%, #faf8f3 50%),
+        linear-gradient(225deg, transparent 50%, #faf8f3 50%);
+      background-position: 0 0, 6px 0;
+    }
+
+    .receipt-paper::after {
+      bottom: -8px;
+      background-image:
+        linear-gradient(45deg, transparent 50%, #f8f6f0 50%),
+        linear-gradient(315deg, transparent 50%, #f8f6f0 50%);
+      background-position: 0 0, 6px 0;
+    }
+
+    .r-center {
+      text-align: center;
+    }
+
+    .r-title {
+      font-family: "Inter", sans-serif;
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      margin-bottom: 4px;
+    }
+
+    .r-sub {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+    }
+
+    .r-meta {
+      font-size: 0.68rem;
+      margin-bottom: 10px;
+    }
+
+    .r-rule {
+      border: none;
+      border-top: 1.5px dashed #333;
+      margin: 10px 0;
+    }
+
+    .r-section-head {
+      text-align: center;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+
+    .r-mv-block {
+      margin-bottom: 9px;
+    }
+
+    .r-mv-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      margin-bottom: 2px;
+    }
+
+    .r-mv-text {
+      font-size: 0.65rem;
+      line-height: 1.48;
+      color: #262626;
+    }
+
+    .r-table-head,
+    .r-row {
+      display: grid;
+      grid-template-columns: 24px 1fr 52px;
+      gap: 6px;
+      align-items: start;
+      font-size: 0.66rem;
+    }
+
+    .r-table-head {
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .r-row {
+      margin-bottom: 7px;
+    }
+
+    .r-amt {
+      text-align: right;
+      white-space: nowrap;
+      font-weight: 700;
+    }
+
+    .r-summary-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .r-card-info {
+      font-size: 0.66rem;
+      line-height: 1.55;
+      margin-bottom: 12px;
+    }
+
+    .r-thanks {
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+
+    .r-barcode {
+      display: block;
+      width: 82%;
+      height: 44px;
+      margin: 0 auto 6px;
+    }
+
+    .r-url {
+      text-align: center;
+      font-size: 0.72rem;
+      letter-spacing: 0.05em;
+    }
+
+    /* =========================================================
+       POP-UP MODAL AFTER PRINTING
+       ========================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(6, 7, 10, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .modal-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-shell {
+      width: min(370px, 94vw);
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      transform: translateY(28px) scale(0.95);
+      transition: transform 0.34s cubic-bezier(0.2, 1.2, 0.35, 1);
+    }
+
+    .modal-backdrop.is-open .modal-shell {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-receipt-scroll {
+      width: 100%;
+      max-height: calc(88vh - 70px);
+      overflow-y: auto;
+      padding: 12px 6px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+    }
+
+    .modal-receipt-scroll .receipt-paper {
+      font-size: 11.5px;
+      padding: 24px 22px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .action-btn {
+      flex: 1;
+      padding: 12px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-family: "Inter", sans-serif;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.16s ease;
+    }
+
+    .action-btn:active {
+      transform: scale(0.97);
+    }
+
+    .action-btn--primary {
+      background: #ffffff;
+      color: #111827;
+    }
+
+    .action-btn--primary:hover {
+      background: #e5e7eb;
+    }
+
+    .action-btn--secondary {
+      background: var(--accent-orange);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .action-btn--secondary:hover {
+      background: #d96b34;
+    }
+
+    @media (max-width: 480px) {
+      .printer-front {
+        padding: 22px 18px 18px;
+      }
+      .paper-mask {
+        width: 280px;
+      }
+      .live-receipt-wrap {
+        width: 260px;
+      }
+      .sticker-star {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <a class="glass-pill" href="index.html">← Corkboard</a>
+    <div class="status-pill">
+      <span class="status-dot"></span>
+      <span>JPCS-POS · ONLINE</span>
+    </div>
+  </header>
+
+  <main class="stage">
+    <!-- Receipt emerges from the top slot -->
+    <div class="paper-mask">
+      <div class="live-receipt-wrap" id="live-receipt-wrap"></div>
+    </div>
+
+    <!-- Matte Charcoal Thermal Printer -->
+    <section class="printer" aria-label="JPCS DLSAU Thermal Receipt Printer">
+      <div class="printer-top">
+        <div class="paper-slot"></div>
+      </div>
+
+      <div class="printer-front">
+        <!-- JPCS Die-Cut Stickers -->
+        <div class="sticker sticker-jpcs">JPCS <span>DLSAU</span></div>
+        <div class="sticker sticker-code">&lt;CS/&gt;</div>
+        <div class="sticker sticker-est">EST. 2014 · CAST</div>
+        <div class="sticker sticker-star">&gt;_ DEV</div>
+
+        <!-- Front LED / Speaker Panel -->
+        <div class="printer-display">
+          <span class="display-label">THERMAL FEED</span>
+          <span class="display-status" id="display-status">READY</span>
+        </div>
+
+        <!-- Hardware Buttons -->
+        <div class="printer-controls">
+          <div class="btn-unit">
+            <button
+              class="hw-btn hw-btn--orange"
+              id="btn-print"
+              type="button"
+              title="Print Receipt"
+              aria-label="Print Receipt"
+            ></button>
+            <span class="hw-label">PRINT</span>
+          </div>
+
+          <div class="btn-unit">
+            <span class="led-pip" id="led-pip"></span>
+            <button
+              class="hw-btn hw-btn--white"
+              id="btn-open"
+              type="button"
+              title="View Receipt"
+              aria-label="View Receipt"
+            ></button>
+            <span class="hw-label">VIEW</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Pop-up Modal After Printing -->
+  <div class="modal-backdrop" id="receipt-modal" role="dialog" aria-modal="true" aria-label="JPCS DLSAU Receipt">
+    <div class="modal-shell">
+      <div class="modal-receipt-scroll" id="modal-receipt-host"></div>
+      <div class="modal-actions">
+        <button class="action-btn action-btn--primary" id="btn-copy" type="button">
+          Copy Receipt
+        </button>
+        <button class="action-btn action-btn--secondary" id="btn-reprint" type="button">
+          Print Again
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================
+       1. RECEIPT DATA (ARTICLE II + RECEIPT STICKER EVENTS)
+       ========================================================= */
+    const RECEIPT_DATA = {
+      title: "RECEIPT",
+      subtitle: "EVENTS JPCS DLSAU 2026-2027",
+      orderLine: "ORDER #0001 FOR JPCS DLSAU",
+      academicYear: "ACADEMIC YEAR 2026 - 2027",
+      articleHeading: "ARTICLE II - Vision and Mission",
+      vision:
+        "To be a leading organization that cultivates world-class Computer Science students who demonstrate leadership, integrity, and innovation, and who make a meaningful impact on the ICT industry, the university, and society.",
+      mission:
+        "An organization actively engaged in ICT related concerns, promoting learning, innovation, and ethical practices while encouraging growth, excellence, and leadership among its members.",
+      events: [
+        {
+          qty: "01",
+          item: "UNIVERSITY FLAIR (CABANA BOOTH, FROSH WALK, FROSH NIGHT)",
+          amt: "OCT 06",
+        },
+        {
+          qty: "02",
+          item: "CAST GENERAL ASSEMBLY (WELCOME SPEECH)",
+          amt: "OCT 06",
+        },
+        {
+          qty: "03",
+          item: "SUICIDE PREVENTION MONTH SEMINAR (CS VOLUNTEERS AND ATTENDEES)",
+          amt: "OCT 08",
+        },
+        {
+          qty: "04",
+          item: "JPCS GENERAL ASSEMBLY AND SEMINAR",
+          amt: "OCT 29",
+        },
+        {
+          qty: "05",
+          item: "COLLABORATION WITH CBMA: ESPORTS",
+          amt: "2026",
+        },
+        {
+          qty: "06",
+          item: "BLOCKCHAIN CAMPUS CONFERENCE (COMMUNITY PARTNER)",
+          amt: "NOV 12",
+        },
+      ],
+      itemCount: "06",
+      total: "2026-2027",
+      cardNumber: "**** **** **** 2026",
+      authCode: "123421",
+      cardholder: "JPCS DLSAU",
+      thanks: "THANK YOU FOR VISITING!",
+      site: "jpcsdlsau.site",
+    };
+
+    /* =========================================================
+       2. RECEIPT MARKUP & PLAIN-TEXT FORMATTER (FOR COPY)
+       ========================================================= */
+    function buildBarcodeSVG() {
+      const pattern = [
+        2, 1, 3, 1, 1, 2, 3, 2, 1, 1, 2, 1, 4, 1, 2, 2, 1, 3, 1, 1,
+        2, 3, 1, 2, 1, 1, 3, 1, 2, 2, 1, 4, 1, 1, 2, 1, 3, 2, 1, 2,
+      ];
+      let x = 0;
+      const bars = pattern
+        .map((w, i) => {
+          const rect = i % 2 === 0 ? `<rect x="${x}" y="0" width="${w}" height="44" fill="#18181b" />` : "";
+          x += w;
+          return rect;
+        })
+        .join("");
+
+      return `<svg class="r-barcode" viewBox="0 0 ${x} 44" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>`;
+    }
+
+    function buildReceiptHTML() {
+      const eventRows = RECEIPT_DATA.events
+        .map(
+          (ev) => `
+          <div class="r-row">
+            <span>${ev.qty}</span>
+            <span>${ev.item}</span>
+            <span class="r-amt">${ev.amt}</span>
+          </div>`
+        )
+        .join("");
+
+      return `
+        <article class="receipt-paper">
+          <div class="r-center">
+            <h1 class="r-title">${RECEIPT_DATA.title}</h1>
+            <p class="r-sub">${RECEIPT_DATA.subtitle}</p>
+          </div>
+
+          <div class="r-meta">
+            <div>${RECEIPT_DATA.orderLine}</div>
+            <div>${RECEIPT_DATA.academicYear}</div>
+          </div>
+
+          <hr class="r-rule" />
+
+          <div class="r-section-head">${RECEIPT_DATA.articleHeading}</div>
+          <div class="r-mv-block">
+            <div class="r-mv-label">VISION</div>
+            <p class="r-mv-text">${RECEIPT_DATA.vision}</p>
+          </div>
+          <div class="r-mv-block">
+            <div class="r-mv-label">MISSION</div>
+            <p class="r-mv-text">${RECEIPT_DATA.mission}</p>
+          </div>
+
+          <hr class="r-rule" />
+
+          <div class="r-table-head">
+            <span>QTY</span>
+            <span>ITEM</span>
+            <span class="r-amt">AMT</span>
+          </div>
+          ${eventRows}
+
+          <hr class="r-rule" />
+
+          <div class="r-summary-row">
+            <span>ITEM COUNT:</span>
+            <span>${RECEIPT_DATA.itemCount}</span>
+          </div>
+          <div class="r-summary-row">
+            <span>TOTAL:</span>
+            <span>${RECEIPT_DATA.total}</span>
+          </div>
+
+          <hr class="r-rule" />
+
+          <div class="r-card-info">
+            <div>CARD #: ${RECEIPT_DATA.cardNumber}</div>
+            <div>AUTH CODE: ${RECEIPT_DATA.authCode}</div>
+            <div>CARDHOLDER: ${RECEIPT_DATA.cardholder}</div>
+          </div>
+
+          <div class="r-thanks">${RECEIPT_DATA.thanks}</div>
+          ${buildBarcodeSVG()}
+          <div class="r-url">${RECEIPT_DATA.site}</div>
+        </article>
+      `;
+    }
+
+    function buildPlainTextReceipt() {
+      const eventsText = RECEIPT_DATA.events
+        .map((ev) => `${ev.qty}  ${ev.item} — ${ev.amt}`)
+        .join("\n");
+
+      return [
+        RECEIPT_DATA.title,
+        RECEIPT_DATA.subtitle,
+        "",
+        RECEIPT_DATA.orderLine,
+        RECEIPT_DATA.academicYear,
+        "----------------------------------------",
+        RECEIPT_DATA.articleHeading,
+        "",
+        "VISION",
+        RECEIPT_DATA.vision,
+        "",
+        "MISSION",
+        RECEIPT_DATA.mission,
+        "----------------------------------------",
+        "QTY  ITEM  (DATE)",
+        eventsText,
+        "----------------------------------------",
+        `ITEM COUNT: ${RECEIPT_DATA.itemCount}`,
+        `TOTAL: ${RECEIPT_DATA.total}`,
+        "----------------------------------------",
+        `CARD #: ${RECEIPT_DATA.cardNumber}`,
+        `AUTH CODE: ${RECEIPT_DATA.authCode}`,
+        `CARDHOLDER: ${RECEIPT_DATA.cardholder}`,
+        "",
+        RECEIPT_DATA.thanks,
+        RECEIPT_DATA.site,
+      ].join("\n");
+    }
+
+    /* =========================================================
+       3. SUBTLE THERMAL-PRINTER MECHANICAL TICK SOUND
+       ========================================================= */
+    let audioCtx = null;
+
+    function playStepTick() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") return;
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(140 + Math.random() * 35, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.04);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.045);
+      } catch {
+        // Ignore if audio is blocked before user gesture
+      }
+    }
+
+    /* =========================================================
+       4. STEP-BY-STEP THERMAL PRINT MOTION + MODAL CONTROLLER
+       ========================================================= */
+    const dom = {
+      liveWrap: document.getElementById("live-receipt-wrap"),
+      modalHost: document.getElementById("modal-receipt-host"),
+      modal: document.getElementById("receipt-modal"),
+      status: document.getElementById("display-status"),
+      led: document.getElementById("led-pip"),
+      btnPrint: document.getElementById("btn-print"),
+      btnOpen: document.getElementById("btn-open"),
+      btnCopy: document.getElementById("btn-copy"),
+      btnReprint: document.getElementById("btn-reprint"),
+    };
+
+    const receiptHTML = buildReceiptHTML();
+    dom.liveWrap.innerHTML = receiptHTML;
+    dom.modalHost.innerHTML = receiptHTML;
+
+    let isPrinting = false;
+    let printTimer = null;
+
+    function setPrintingUI(active, label) {
+      isPrinting = active;
+      dom.btnPrint.disabled = active;
+      dom.led.classList.toggle("is-blinking", active);
+      dom.status.textContent = label;
+    }
+
+    function openModal() {
+      dom.modal.classList.add("is-open");
+    }
+
+    function closeModal() {
+      dom.modal.classList.remove("is-open");
+    }
+
+    function runThermalPrint() {
+      if (isPrinting) return;
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+
+      closeModal();
+      clearTimeout(printTimer);
+
+      // Reset receipt hidden inside the slot
+      dom.liveWrap.classList.remove("is-tearing");
+      dom.liveWrap.style.transition = "none";
+      dom.liveWrap.style.transform = "translateY(102%)";
+      void dom.liveWrap.offsetHeight;
+      dom.liveWrap.style.transition = "";
+
+      const TOTAL_STEPS = 24;
+      let step = 0;
+
+      setPrintingUI(true, "PRINTING 0%");
+
+      function advanceLine() {
+        step += 1;
+        const progress = step / TOTAL_STEPS;
+        // Feed upward in crisp mechanical steps (102% hidden -> 0% emerged)
+        const translatePct = Math.max(0, (1 - progress) * 102);
+        dom.liveWrap.style.transform = `translateY(${translatePct.toFixed(1)}%)`;
+        dom.status.textContent = `PRINTING ${Math.round(progress * 100)}%`;
+        playStepTick();
+
+        if (step < TOTAL_STEPS) {
+          // Slight rhythmic pause variation like a real thermal head
+          const delay = step % 5 === 0 ? 155 : 95;
+          printTimer = setTimeout(advanceLine, delay);
+        } else {
+          // Tear-off detach animation, then pop up full receipt
+          dom.status.textContent = "TEARING...";
+          printTimer = setTimeout(() => {
+            dom.liveWrap.classList.add("is-tearing");
+            printTimer = setTimeout(() => {
+              setPrintingUI(false, "COMPLETE");
+              openModal();
+            }, 340);
+          }, 260);
+        }
+      }
+
+      printTimer = setTimeout(advanceLine, 180);
+    }
+
+    async function copyReceiptText() {
+      const text = buildPlainTextReceipt();
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const helper = document.createElement("textarea");
+        helper.value = text;
+        helper.style.position = "fixed";
+        helper.style.opacity = "0";
+        document.body.appendChild(helper);
+        helper.select();
+        document.execCommand("copy");
+        helper.remove();
+      }
+
+      dom.btnCopy.textContent = "Copied!";
+      setTimeout(() => {
+        dom.btnCopy.textContent = "Copy Receipt";
+      }, 1800);
+    }
+
+    /* =========================================================
+       5. EVENTS & AUTO-PRINT ON LOAD
+       ========================================================= */
+    dom.btnPrint.addEventListener("click", runThermalPrint);
+    dom.btnReprint.addEventListener("click", runThermalPrint);
+    dom.btnOpen.addEventListener("click", () => {
+      if (!isPrinting) openModal();
+    });
+    dom.btnCopy.addEventListener("click", copyReceiptText);
+
+    dom.modal.addEventListener("click", (e) => {
+      if (e.target === dom.modal) closeModal();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeModal();
+    });
+
+    // Start printing automatically when the page opens
+    setTimeout(runThermalPrint, 450);
+  </script>
+</body>
+</html>
