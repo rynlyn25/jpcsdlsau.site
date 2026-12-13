@@ -3,8 +3,10 @@ import path from "node:path";
 import vm from "node:vm";
 
 /* =========================================================
-   TIKTOK LINKS TO SYNC (add new links here anytime)
+   1. CONFIG & STATIC TIKTOK LINKS
    ========================================================= */
+const DEFAULT_FB_SINCE = "2014-06-12";
+
 const TIKTOK_POSTS = [
   { url: "https://www.tiktok.com/@jpcsdlsau/video/7708705408294178069", date: "(NOV 2026)" },
   { url: "https://www.tiktok.com/@jpcsdlsau/video/7708705244389182740", date: "(NOV 2026)" },
@@ -15,23 +17,30 @@ const TIKTOK_POSTS = [
   { url: "https://www.tiktok.com/@jpcsdlsau/video/7693966179798420744", date: "(OCT 2026)" },
 ];
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/* =========================================================
+   2. SHARED HELPERS
+   ========================================================= */
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function formatDateTag(isoDate) {
   if (!isoDate) return "";
-  const d = new Date(isoDate);
-  if (Number.isNaN(d.getTime())) return "";
-  return `(${d.toLocaleDateString("en-US", { month: "short", year: "numeric" }).toUpperCase()})`;
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return "";
+  return `(${date.toLocaleDateString("en-US", { month: "short", year: "numeric" }).toUpperCase()})`;
 }
 
 function cleanCaption(text, fallback = "View Post") {
   if (!text) return fallback;
-  const firstLine = text.split("\n").find((l) => l.trim().length > 0) || text;
+  const firstLine = text.split("\n").find((line) => line.trim().length > 0) || text;
   return firstLine.trim().slice(0, 56);
 }
 
 function isRealToken(token) {
   return Boolean(token && !token.includes("PASTE_YOUR_"));
+}
+
+function sanitizeId(rawId) {
+  return String(rawId).replace(/[^a-zA-Z0-9_-]/g, "_");
 }
 
 async function loadConfig() {
@@ -45,50 +54,73 @@ async function downloadImage(url, folder, baseName) {
   if (!url) return null;
   await fs.mkdir(folder, { recursive: true });
 
-  // Skip if already downloaded previously
+  // Reuse already-downloaded image if present
   for (const ext of [".jpg", ".png", ".webp"]) {
     const existing = path.join(folder, `${baseName}${ext}`);
     try {
       await fs.access(existing);
       return existing.replaceAll("\\", "/");
     } catch {
-      // Not cached yet
+      // File not cached yet
     }
   }
 
   try {
-    const res = await fetch(url, {
-      headers: { "User-Agent": "Mozilla/5.0" },
-    });
+    const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
     if (!res.ok) return null;
 
     const ct = res.headers.get("content-type") || "";
     const ext = ct.includes("png") ? ".png" : ct.includes("webp") ? ".webp" : ".jpg";
     const filePath = path.join(folder, `${baseName}${ext}`);
-    const buffer = Buffer.from(await res.arrayBuffer());
-    await fs.writeFile(filePath, buffer);
+    await fs.writeFile(filePath, Buffer.from(await res.arrayBuffer()));
     return filePath.replaceAll("\\", "/");
   } catch {
     return null;
   }
 }
 
-/* ---------------- FACEBOOK (2026-01-01 to recent) ---------------- */
+async function downloadPostMedia(remoteUrls, folder, safeId) {
+  const urls = remoteUrls.filter(Boolean);
+  if (urls.length === 0) return { image: null, images: null, extraCount: 0 };
+
+  if (urls.length > 1) {
+    const saved = [];
+    for (let i = 0; i < Math.min(4, urls.length); i++) {
+      const localPath = await downloadImage(urls[i], folder, `${safeId}_${i}`);
+      if (localPath) saved.push(localPath);
+    }
+    return {
+      image: saved.length === 1 ? saved[0] : null,
+      images: saved.length > 1 ? saved : null,
+      extraCount: Math.max(0, urls.length - 4),
+    };
+  }
+
+  const single = await downloadImage(urls[0], folder, safeId);
+  return { image: single, images: null, extraCount: 0 };
+}
+
+/* =========================================================
+   3. FACEBOOK SYNC
+   ========================================================= */
 async function syncFacebook(cfg = {}) {
-  const { pageId, accessToken, since = "2026-01-01" } = cfg;
+  const { pageId, accessToken } = cfg;
   if (!pageId || !isRealToken(accessToken)) {
     console.log("Skipping Facebook (no real token in config.js).");
     return [];
   }
 
-  const sinceDate = new Date(`${since}T00:00:00+08:00`);
-  const sinceUnix = Math.floor(sinceDate.getTime() / 1000);
+  const sinceStr = (cfg.since || "").trim() || DEFAULT_FB_SINCE;
+  const sinceDate = new Date(`${sinceStr}T00:00:00+08:00`);
+  const validSince = !Number.isNaN(sinceDate.getTime());
+  const sinceParam = validSince ? `&since=${Math.floor(sinceDate.getTime() / 1000)}` : "";
+
   const fields =
     "id,message,story,created_time,permalink_url,full_picture,attachments{media_type,media,subattachments{media}}";
 
   let nextUrl =
     `https://graph.facebook.com/v21.0/${pageId}/posts` +
-    `?fields=${encodeURIComponent(fields)}&since=${sinceUnix}&limit=100&access_token=${encodeURIComponent(accessToken)}`;
+    `?fields=${encodeURIComponent(fields)}${sinceParam}&limit=100&access_token=${encodeURIComponent(accessToken)}`;
 
   const posts = [];
 
@@ -101,42 +133,28 @@ async function syncFacebook(cfg = {}) {
     }
 
     for (const p of json.data || []) {
-      if (p.created_time && new Date(p.created_time) < sinceDate) continue;
+      if (validSince && p.created_time && new Date(p.created_time) < sinceDate) continue;
 
       const att = p.attachments?.data?.[0];
-      const subs = att?.subattachments?.data || [];
-      const remoteCollage = subs.map((s) => s.media?.image?.src).filter(Boolean);
-      const remoteSingle = att?.media?.image?.src || p.full_picture || null;
+      const subImages = (att?.subattachments?.data || []).map((s) => s.media?.image?.src).filter(Boolean);
+      const remoteUrls = subImages.length > 0 ? subImages : [att?.media?.image?.src || p.full_picture];
+
+      const media = await downloadPostMedia(remoteUrls, "images/posts/fb", sanitizeId(p.id));
+      if (!media.image && !media.images) continue;
+
       const isVideo = att?.media_type === "video";
-      const safeId = String(p.id).replace(/[^a-zA-Z0-9_-]/g, "_");
-
-      let localImages = null;
-      let localImage = null;
-
-      if (remoteCollage.length > 1) {
-        const downloaded = [];
-        for (let i = 0; i < Math.min(4, remoteCollage.length); i++) {
-          const saved = await downloadImage(remoteCollage[i], "images/posts/fb", `${safeId}_${i}`);
-          if (saved) downloaded.push(saved);
-        }
-        if (downloaded.length > 1) localImages = downloaded;
-        else if (downloaded.length === 1) localImage = downloaded[0];
-      } else {
-        const src = remoteCollage[0] || remoteSingle;
-        localImage = await downloadImage(src, "images/posts/fb", safeId);
-      }
-
-      if (!localImage && !localImages) continue;
+      const fullCaption = p.message || p.story || "";
 
       posts.push({
         url: p.permalink_url,
-        title: cleanCaption(p.message || p.story, "Facebook Post"),
+        title: cleanCaption(fullCaption, "Facebook Post"),
+        caption: fullCaption,
         date: formatDateTag(p.created_time),
-        images: localImages,
-        extraCount: remoteCollage.length > 4 ? remoteCollage.length - 4 : 0,
-        image: localImage,
+        images: media.images,
+        extraCount: media.extraCount,
+        image: media.image,
         isVideo,
-        tags: [localImages ? "Collage" : isVideo ? "Video" : "Post"],
+        tags: [media.images ? "Collage" : isVideo ? "Video" : "Post"],
       });
     }
 
@@ -147,7 +165,9 @@ async function syncFacebook(cfg = {}) {
   return posts;
 }
 
-/* ---------------- INSTAGRAM (all posts) ---------------- */
+/* =========================================================
+   4. INSTAGRAM SYNC
+   ========================================================= */
 async function syncInstagram(cfg = {}) {
   const { igAccountId, accessToken } = cfg;
   if (!isRealToken(accessToken)) {
@@ -176,39 +196,24 @@ async function syncInstagram(cfg = {}) {
 
     for (const p of json.data || []) {
       const isVideo = p.media_type === "VIDEO";
-      const safeId = String(p.id).replace(/[^a-zA-Z0-9_-]/g, "_");
-      const remoteChildren = (p.children?.data || [])
+      const children = (p.children?.data || [])
         .map((c) => (c.media_type === "VIDEO" ? c.thumbnail_url : c.media_url))
         .filter(Boolean);
-      const remoteSingle = isVideo ? p.thumbnail_url : p.media_url;
+      const remoteUrls = children.length > 0 ? children : [isVideo ? p.thumbnail_url : p.media_url];
 
-      let localImages = null;
-      let localImage = null;
-
-      if (remoteChildren.length > 1) {
-        const downloaded = [];
-        for (let i = 0; i < Math.min(4, remoteChildren.length); i++) {
-          const saved = await downloadImage(remoteChildren[i], "images/posts/ig", `${safeId}_${i}`);
-          if (saved) downloaded.push(saved);
-        }
-        if (downloaded.length > 1) localImages = downloaded;
-        else if (downloaded.length === 1) localImage = downloaded[0];
-      } else {
-        const src = remoteChildren[0] || remoteSingle;
-        localImage = await downloadImage(src, "images/posts/ig", safeId);
-      }
-
-      if (!localImage && !localImages) continue;
+      const media = await downloadPostMedia(remoteUrls, "images/posts/ig", sanitizeId(p.id));
+      if (!media.image && !media.images) continue;
 
       posts.push({
         url: p.permalink,
         title: cleanCaption(p.caption, "Instagram Post"),
+        caption: p.caption || "",
         date: formatDateTag(p.timestamp),
-        images: localImages,
-        extraCount: remoteChildren.length > 4 ? remoteChildren.length - 4 : 0,
-        image: localImage,
+        images: media.images,
+        extraCount: media.extraCount,
+        image: media.image,
         isVideo,
-        tags: [localImages ? "Carousel" : isVideo ? "Reel" : "Post"],
+        tags: [media.images ? "Carousel" : isVideo ? "Reel" : "Post"],
       });
     }
 
@@ -219,33 +224,35 @@ async function syncInstagram(cfg = {}) {
   return posts;
 }
 
-/* ---------------- TIKTOK (all listed videos) ---------------- */
+/* =========================================================
+   5. TIKTOK SYNC (oEmbed + tikwm fallback)
+   ========================================================= */
 async function syncTikTok() {
   const posts = [];
   let usedTikwm = false;
 
   for (const item of TIKTOK_POSTS) {
     const cleanUrl = item.url.split("?")[0];
-    const vidId = cleanUrl.split("/").pop() || String(posts.length);
+    const vidId = sanitizeId(cleanUrl.split("/").pop() || posts.length);
     let title = item.title || "TikTok Video";
-    let remoteImg = null;
-    let remoteImgs = null;
+    let remoteUrls = [];
     let isVideo = true;
 
     try {
       const res = await fetch(`https://www.tiktok.com/oembed?url=${encodeURIComponent(cleanUrl)}`);
       if (res.ok) {
         const data = await res.json();
-        remoteImg = data.thumbnail_url || null;
+        if (data.thumbnail_url) remoteUrls = [data.thumbnail_url];
         title = item.title || cleanCaption(data.title, "TikTok Video");
       }
     } catch {
-      // Fallback below
+      // Fall through to tikwm
     }
 
-    if (!remoteImg) {
+    if (remoteUrls.length === 0) {
       if (usedTikwm) await sleep(1200);
       usedTikwm = true;
+
       try {
         const res = await fetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(cleanUrl)}`);
         if (res.ok) {
@@ -253,44 +260,30 @@ async function syncTikTok() {
           if (d) {
             title = item.title || cleanCaption(d.title, "TikTok Video");
             if (Array.isArray(d.images) && d.images.length > 1) {
-              remoteImgs = d.images.slice(0, 4);
+              remoteUrls = d.images.slice(0, 4);
               isVideo = false;
-            } else {
-              remoteImg = d.cover || d.origin_cover || null;
+            } else if (d.cover || d.origin_cover) {
+              remoteUrls = [d.cover || d.origin_cover];
             }
           }
         }
       } catch {
-        // Skip if unreachable
+        // Skip unreachable video
       }
     }
 
-    let localImages = null;
-    let localImage = null;
-
-    if (remoteImgs?.length > 1) {
-      const downloaded = [];
-      for (let i = 0; i < remoteImgs.length; i++) {
-        const saved = await downloadImage(remoteImgs[i], "images/posts/tt", `${vidId}_${i}`);
-        if (saved) downloaded.push(saved);
-      }
-      if (downloaded.length > 1) localImages = downloaded;
-      else if (downloaded.length === 1) localImage = downloaded[0];
-    } else if (remoteImg) {
-      localImage = await downloadImage(remoteImg, "images/posts/tt", vidId);
-    }
-
-    if (!localImage && !localImages) continue;
+    const media = await downloadPostMedia(remoteUrls, "images/posts/tt", vidId);
+    if (!media.image && !media.images) continue;
 
     posts.push({
       url: cleanUrl,
       title,
       date: item.date || "",
-      images: localImages,
+      images: media.images,
       extraCount: 0,
-      image: localImage,
+      image: media.image,
       isVideo,
-      tags: [localImages ? "Collage" : "Video"],
+      tags: [media.images ? "Collage" : "Video"],
     });
   }
 
@@ -298,7 +291,9 @@ async function syncTikTok() {
   return posts;
 }
 
-/* ---------------- RUN ALL & WRITE data/socials.json ---------------- */
+/* =========================================================
+   6. MAIN ENTRYPOINT
+   ========================================================= */
 async function main() {
   const cfg = await loadConfig();
   const facebook = await syncFacebook(cfg.facebook);

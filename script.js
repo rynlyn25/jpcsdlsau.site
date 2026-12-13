@@ -6,6 +6,7 @@ const STICKER_PAGES = {
   "cat-setup": "multimedia-crate.html",
   "smiski": "officers.html",
   "bunny": "graduates.html",
+  "mei": "deans-list.html",
 };
 
 const REDIRECT_DELAY_MS = 2000;
