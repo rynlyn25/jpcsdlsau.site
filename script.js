@@ -8,6 +8,7 @@ const STICKER_PAGES = {
   "bunny": "graduates.html",
   "mei": "deans-list.html",
   "calendar": "aol-instant-messenger.html",
+  "phone": "contact-claw.html",
 };
 
 const REDIRECT_DELAY_MS = 2000;

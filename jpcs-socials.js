@@ -129,7 +129,6 @@ function initSpiderBackground() {
 
       addSegment(cellMap, leg.bx, leg.by, leg.kx + swingR * 0.5, leg.ky, cos, sin, timeStep, idx + 1);
       addSegment(cellMap, leg.kx + swingR * 0.5, leg.ky, leg.fx + swingR, leg.fy, cos, sin, timeStep, idx + 2);
-
       addSegment(cellMap, leg.bx, -leg.by, leg.kx + swingL * 0.5, -leg.ky, cos, sin, timeStep, idx + 11);
       addSegment(cellMap, leg.kx + swingL * 0.5, -leg.ky, leg.fx + swingL, -leg.fy, cos, sin, timeStep, idx + 12);
     });
@@ -150,6 +149,7 @@ function initSpiderBackground() {
       const px = gx * CELL;
       const py = gy * CELL;
       if (px < -CELL || py < -CELL || px > canvas.width + CELL || py > canvas.height + CELL) return;
+
       if (isGreen) {
         ctx.fillStyle = "#2f9e44";
         ctx.fillRect(px, py, CELL, CELL);
@@ -204,8 +204,14 @@ function initInteractiveTitle() {
 }
 
 /* =========================================================
-   3. SWIPEABLE 3D CAROUSEL (INSTANT STATIC JSON)
+   3. HELPERS (MEDIA MARKUP + DOUBLE-CLICK COUNTER JUMP)
    ========================================================= */
+function formatCounterText(activeIndex, total) {
+  const curr = total ? String(activeIndex + 1).padStart(2, "0") : "00";
+  const tot = String(total).padStart(2, "0");
+  return `${curr} / ${tot}`;
+}
+
 function buildMediaHTML(post, eager) {
   const loadAttr = eager ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
 
@@ -226,6 +232,79 @@ function buildMediaHTML(post, eager) {
   return `<img src="${post.image}" alt="${post.title || ""}" ${loadAttr} decoding="async" draggable="false" />${playIcon}`;
 }
 
+function enableCounterJump({ counterEl, getCurrentIndex, getTotal, onJump }) {
+  if (!counterEl || counterEl.dataset.jumpBound === "true") return;
+
+  counterEl.dataset.jumpBound = "true";
+  counterEl.classList.add("counter-editable");
+  counterEl.title = "Double-click to jump to a post number";
+
+  counterEl.addEventListener("dblclick", (e) => {
+    e.stopPropagation();
+    if (counterEl.dataset.editing === "true") return;
+
+    const total = getTotal();
+    if (total < 1) return;
+
+    const currentIndex = getCurrentIndex();
+    counterEl.dataset.editing = "true";
+
+    const wrap = document.createElement("span");
+    wrap.className = "counter-jump-wrap";
+
+    const input = document.createElement("input");
+    input.type = "number";
+    input.className = "counter-jump-input";
+    input.min = "1";
+    input.max = String(total);
+    input.value = String(currentIndex + 1);
+    input.setAttribute("aria-label", `Jump to post (1 to ${total})`);
+
+    const suffix = document.createElement("span");
+    suffix.textContent = `/ ${String(total).padStart(2, "0")}`;
+
+    wrap.append(input, suffix);
+    counterEl.textContent = "";
+    counterEl.appendChild(wrap);
+
+    input.focus();
+    input.select();
+
+    let finished = false;
+
+    function finish(commit) {
+      if (finished) return;
+      finished = true;
+      delete counterEl.dataset.editing;
+
+      const parsed = parseInt(input.value, 10);
+      if (commit && !Number.isNaN(parsed)) {
+        const clamped = Math.max(1, Math.min(total, parsed));
+        onJump(clamped - 1);
+      } else {
+        counterEl.textContent = formatCounterText(currentIndex, total);
+      }
+    }
+
+    input.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+    input.addEventListener("click", (ev) => ev.stopPropagation());
+    input.addEventListener("keydown", (ev) => {
+      ev.stopPropagation();
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        finish(true);
+      } else if (ev.key === "Escape") {
+        ev.preventDefault();
+        finish(false);
+      }
+    });
+    input.addEventListener("blur", () => finish(true));
+  });
+}
+
+/* =========================================================
+   4. SWIPEABLE 3D CAROUSEL (INSTANT STATIC JSON)
+   ========================================================= */
 async function initSocialCarousel() {
   const dom = {
     track: document.getElementById("carousel-track"),
@@ -255,6 +334,8 @@ async function initSocialCarousel() {
     console.error("Run `node sync-socials.mjs` to generate data/socials.json:", err);
   }
 
+  const getActivePosts = () => allFeeds[state.platform] || [];
+
   function updateCarousel(liveOffsetPx = 0) {
     const cards = dom.track.querySelectorAll(".post-card");
     const spacing = window.innerWidth < 820 ? 255 : 325;
@@ -280,24 +361,29 @@ async function initSocialCarousel() {
       card.classList.toggle("is-side", absOffset >= 0.35);
     });
 
-    const curr = cards.length ? String(state.activeIndex + 1).padStart(2, "0") : "00";
-    const total = String(cards.length).padStart(2, "0");
-    dom.counter.textContent = `${curr} / ${total}`;
+    if (dom.counter.dataset.editing !== "true") {
+      dom.counter.textContent = formatCounterText(state.activeIndex, cards.length);
+    }
+  }
+
+  function goToIndex(targetIndex) {
+    const maxIndex = Math.max(0, getActivePosts().length - 1);
+    state.activeIndex = Math.max(0, Math.min(maxIndex, targetIndex));
+    updateCarousel(0);
   }
 
   function stepIndex(delta) {
-    const maxIndex = Math.max(0, dom.track.querySelectorAll(".post-card").length - 1);
-    state.activeIndex = Math.max(0, Math.min(maxIndex, state.activeIndex + delta));
-    updateCarousel(0);
+    goToIndex(state.activeIndex + delta);
   }
 
   function renderPlatform(platformKey) {
     state.platform = platformKey;
     state.activeIndex = 0;
     state.dragDeltaX = 0;
+    delete dom.counter.dataset.editing;
 
     const meta = PLATFORM_META[platformKey];
-    const posts = allFeeds[platformKey] || [];
+    const posts = getActivePosts();
     dom.desc.textContent = meta.description;
     dom.visitBtn.href = meta.profileUrl;
 
@@ -334,23 +420,6 @@ async function initSocialCarousel() {
     requestAnimationFrame(() => updateCarousel(0));
   }
 
-  // Pointer drag + click-to-open
-  dom.viewport.addEventListener("pointerdown", (e) => {
-    state.isDragging = true;
-    state.didDrag = false;
-    state.dragStartX = e.clientX;
-    state.dragDeltaX = 0;
-    state.pressedCard = e.target.closest(".post-card");
-    dom.viewport.classList.add("is-dragging");
-  });
-
-  window.addEventListener("pointermove", (e) => {
-    if (!state.isDragging) return;
-    state.dragDeltaX = e.clientX - state.dragStartX;
-    if (Math.abs(state.dragDeltaX) > 8) state.didDrag = true;
-    updateCarousel(state.dragDeltaX);
-  });
-
   function finishSwipe() {
     if (!state.isDragging) return;
     state.isDragging = false;
@@ -375,37 +444,65 @@ async function initSocialCarousel() {
     updateCarousel(0);
   }
 
-  window.addEventListener("pointerup", finishSwipe);
-  window.addEventListener("pointercancel", finishSwipe);
-
-  dom.viewport.addEventListener(
-    "wheel",
-    (e) => {
-      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      if (Math.abs(delta) < 18 || state.wheelLocked) return;
-
-      e.preventDefault();
-      state.wheelLocked = true;
-      stepIndex(delta > 0 ? 1 : -1);
-      setTimeout(() => (state.wheelLocked = false), 320);
-    },
-    { passive: false }
-  );
-
-  window.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowLeft") stepIndex(-1);
-    if (e.key === "ArrowRight") stepIndex(1);
-  });
-
-  dom.tabs.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      dom.tabs.forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      renderPlatform(btn.dataset.platform);
+  function bindEvents() {
+    dom.viewport.addEventListener("pointerdown", (e) => {
+      state.isDragging = true;
+      state.didDrag = false;
+      state.dragStartX = e.clientX;
+      state.dragDeltaX = 0;
+      state.pressedCard = e.target.closest(".post-card");
+      dom.viewport.classList.add("is-dragging");
     });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!state.isDragging) return;
+      state.dragDeltaX = e.clientX - state.dragStartX;
+      if (Math.abs(state.dragDeltaX) > 8) state.didDrag = true;
+      updateCarousel(state.dragDeltaX);
+    });
+
+    window.addEventListener("pointerup", finishSwipe);
+    window.addEventListener("pointercancel", finishSwipe);
+
+    dom.viewport.addEventListener(
+      "wheel",
+      (e) => {
+        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (Math.abs(delta) < 18 || state.wheelLocked) return;
+
+        e.preventDefault();
+        state.wheelLocked = true;
+        stepIndex(delta > 0 ? 1 : -1);
+        setTimeout(() => (state.wheelLocked = false), 320);
+      },
+      { passive: false }
+    );
+
+    window.addEventListener("keydown", (e) => {
+      if (document.activeElement?.tagName === "INPUT") return;
+      if (e.key === "ArrowLeft") stepIndex(-1);
+      if (e.key === "ArrowRight") stepIndex(1);
+    });
+
+    dom.tabs.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        dom.tabs.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderPlatform(btn.dataset.platform);
+      });
+    });
+
+    window.addEventListener("resize", () => updateCarousel(0));
+  }
+
+  enableCounterJump({
+    counterEl: dom.counter,
+    getCurrentIndex: () => state.activeIndex,
+    getTotal: () => getActivePosts().length,
+    onJump: goToIndex,
   });
 
-  window.addEventListener("resize", () => updateCarousel(0));
+  bindEvents();
   renderPlatform("facebook");
 }
 

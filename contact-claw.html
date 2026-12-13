@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contact Us — JPCS Claw Machine</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --pink-top: #fae0e8;
+      --pink-body: #f3c8d4;
+      --pink-deep: #d99eb0;
+      --rose-knob: #a86c7c;
+      --chrome-1: #eef0f4;
+      --chrome-2: #bec2cc;
+      --chrome-3: #8a8e9b;
+      --ink: #2b1f24;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 50% 20%, #fff4f8 0%, #f0d2dc 58%, #dab2c0 100%);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 58px 16px 34px;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    /* Liquid-glass back button */
+    .back-pill {
+      position: fixed;
+      top: 18px;
+      left: 20px;
+      z-index: 40;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      background: rgba(255, 255, 255, 0.45);
+      backdrop-filter: blur(16px) saturate(180%);
+      -webkit-backdrop-filter: blur(16px) saturate(180%);
+      box-shadow: 0 8px 20px rgba(105, 55, 72, 0.14), inset 0 1px 1px rgba(255, 255, 255, 0.9);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .back-pill:hover {
+      background: rgba(255, 255, 255, 0.78);
+      transform: translateX(-2px);
+    }
+
+    /* =========================================================
+       1. REALISTIC ARCADE CLAW MACHINE CABINET
+       ========================================================= */
+    .machine {
+      width: min(468px, 95vw);
+      background: linear-gradient(180deg, var(--pink-top) 0%, var(--pink-body) 42%, var(--pink-deep) 100%);
+      border-radius: 26px;
+      padding: 16px 18px 20px;
+      box-shadow:
+        0 32px 68px rgba(96, 46, 64, 0.32),
+        inset 0 2px 3px rgba(255, 255, 255, 0.9),
+        inset 0 -5px 12px rgba(135, 65, 86, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .machine-marquee {
+      text-align: center;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #824457;
+    }
+
+    /* Brushed aluminum glass window frame */
+    .glass-frame {
+      position: relative;
+      padding: 11px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, var(--chrome-1) 0%, var(--chrome-2) 50%, var(--chrome-3) 100%);
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.88),
+        0 10px 22px rgba(85, 42, 58, 0.2);
+    }
+
+    /* Keyhole detail on left frame */
+    .glass-frame::before {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 48%;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #6c707d;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Showcase interior with warm top LED glow */
+    .chamber {
+      position: relative;
+      width: 100%;
+      height: 365px;
+      border-radius: 6px;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(255, 250, 252, 0.72) 0%, transparent 55%),
+        linear-gradient(180deg, #f2c5d2 0%, #f8dce4 52%, #e6b1c1 100%);
+      box-shadow:
+        inset 0 18px 28px rgba(130, 68, 88, 0.2),
+        inset 16px 0 26px rgba(130, 68, 88, 0.14),
+        inset -16px 0 26px rgba(130, 68, 88, 0.14),
+        inset 0 -18px 24px rgba(120, 58, 78, 0.2);
+    }
+
+    /* Glass specular sheen */
+    .chamber::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        118deg,
+        rgba(255, 255, 255, 0.34) 0%,
+        rgba(255, 255, 255, 0.06) 28%,
+        transparent 31%,
+        transparent 100%
+      );
+      z-index: 14;
+    }
+
+    /* Dual steel gantry rails */
+    .claw-rail {
+      position: absolute;
+      top: 10px;
+      left: 0;
+      right: 0;
+      height: 9px;
+      background: linear-gradient(180deg, #f7f8fa, #9ea2af);
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.16);
+      z-index: 5;
+    }
+
+    /* Acrylic Prize Drop Chute (bottom-left corner inside chamber) */
+    .drop-chute {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 26%;
+      height: 112px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(74, 34, 48, 0.42) 100%);
+      border-top: 3px solid rgba(255, 255, 255, 0.72);
+      border-right: 3px solid rgba(255, 255, 255, 0.72);
+      border-radius: 0 8px 0 0;
+      z-index: 9;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 10px;
+    }
+
+    .chute-hole {
+      width: 78%;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, #1d0e14 0%, #3a1c27 70%, transparent 100%);
+      margin-bottom: 4px;
+    }
+
+    .chute-label {
+      font-size: 0.54rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.9);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    }
+
+    /* =========================================================
+       2. REALISTIC MOVING CLAW & FALLING PRIZE PHYSICS
+       ========================================================= */
+    .claw-carriage {
+      position: absolute;
+      top: 4px;
+      left: 55%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 10;
+      transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .claw-carriage.is-manual {
+      transition: left 0.12s linear;
+    }
+
+    .claw-box {
+      width: 68px;
+      height: 24px;
+      border-radius: 5px;
+      background: linear-gradient(180deg, #f3d7e0, #c498a6);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .claw-rope {
+      width: 4px;
+      height: 22px;
+      background: repeating-linear-gradient(180deg, #4b4d55 0px, #4b4d55 4px, #b4b7c2 4px, #b4b7c2 7px);
+      transition: height 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .claw-head {
+      position: relative;
+      width: 56px;
+      height: 54px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .claw-hub {
+      width: 24px;
+      height: 22px;
+      border-radius: 5px;
+      background: linear-gradient(90deg, #8a8e9b, #f3f4f8, #8a8e9b);
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.24);
+      z-index: 2;
+    }
+
+    .claw-prongs {
+      position: relative;
+      width: 56px;
+      height: 36px;
+      margin-top: -4px;
+    }
+
+    .prong {
+      position: absolute;
+      top: 0;
+      width: 22px;
+      height: 34px;
+      border: 4px solid #aeb2be;
+      border-top: none;
+      transition: transform 0.28s ease;
+    }
+
+    .prong.left {
+      left: 4px;
+      border-right: none;
+      border-radius: 0 0 0 22px;
+      transform-origin: top right;
+      transform: rotate(18deg);
+    }
+
+    .prong.right {
+      right: 4px;
+      border-left: none;
+      border-radius: 0 0 22px 0;
+      transform-origin: top left;
+      transform: rotate(-18deg);
+    }
+
+    .prong.center {
+      left: 50%;
+      width: 5px;
+      height: 30px;
+      border: none;
+      background: linear-gradient(180deg, #cfd2dc, #8f93a0);
+      border-radius: 0 0 4px 4px;
+      transform: translateX(-50%);
+    }
+
+    .claw-carriage.is-closed .prong.left  { transform: rotate(-10deg); }
+    .claw-carriage.is-closed .prong.right { transform: rotate(10deg); }
+
+    /* Prize gripped inside the claw -> drops down with gravity */
+    .held-prize {
+      position: absolute;
+      top: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(0) rotate(0deg);
+      z-index: 1;
+      transition: transform 0.55s cubic-bezier(0.55, 0.06, 0.85, 0.2), opacity 0.18s ease 0.42s;
+    }
+
+    .held-prize.is-dropping {
+      transform: translateX(-50%) translateY(290px) rotate(-18deg);
+      opacity: 0;
+    }
+
+    /* =========================================================
+       3. PRIZE LOGO CAPSULES INSIDE THE MACHINE
+       ========================================================= */
+    .prize-pile {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+    }
+
+    .prize-capsule {
+      position: absolute;
+      width: 78px;
+      height: 78px;
+      border-radius: 22px;
+      border: 3px solid rgba(255, 255, 255, 0.9);
+      background: linear-gradient(145deg, #ffffff 0%, #f5eef2 100%);
+      box-shadow:
+        0 10px 20px rgba(85, 42, 58, 0.25),
+        inset 0 2px 4px rgba(255, 255, 255, 0.95);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      transform: translate(-50%, 0) rotate(var(--rot, 0deg));
+      transition: transform 0.24s ease, opacity 0.2s ease, box-shadow 0.24s ease;
+    }
+
+    .prize-capsule:hover {
+      transform: translate(-50%, -5px) scale(1.06) rotate(0deg);
+      box-shadow: 0 14px 26px rgba(85, 42, 58, 0.32);
+      z-index: 8;
+    }
+
+    .prize-capsule.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .prize-capsule svg {
+      width: 36px;
+      height: 36px;
+      display: block;
+    }
+
+    .prize-tag {
+      font-size: 0.58rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #5b434b;
+    }
+
+    /* =========================================================
+       4. ARCADE CONTROL DECK
+       ========================================================= */
+    .control-deck {
+      background: linear-gradient(180deg, #f3e4e9 0%, #dec4cd 100%);
+      border-radius: 14px;
+      padding: 13px 18px;
+      border: 2px solid rgba(255, 255, 255, 0.72);
+      box-shadow:
+        inset 0 2px 4px rgba(255, 255, 255, 0.85),
+        0 6px 14px rgba(105, 52, 70, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .joystick-base {
+      position: relative;
+      width: 50px;
+      height: 20px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #b87b8b, #8d5867);
+      box-shadow: 0 4px 8px rgba(85, 42, 58, 0.28);
+      margin-top: 22px;
+    }
+
+    .joystick-stick {
+      position: absolute;
+      bottom: 9px;
+      left: 50%;
+      width: 7px;
+      height: 26px;
+      background: linear-gradient(90deg, #989ca8, #f2f3f7, #8b8f9c);
+      border-radius: 4px;
+      transform-origin: bottom center;
+      transform: translateX(-50%) rotate(var(--joy-tilt, 0deg));
+      transition: transform 0.16s ease;
+    }
+
+    .joystick-ball {
+      position: absolute;
+      top: -20px;
+      left: 50%;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      transform: translateX(-50%);
+      background: radial-gradient(circle at 35% 30%, #d49aa9, var(--rose-knob) 68%, #774754 100%);
+      box-shadow: 0 4px 10px rgba(85, 42, 58, 0.35);
+    }
+
+    .arcade-buttons {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .arc-btn {
+      min-width: 48px;
+      height: 42px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 2px solid #ffffff;
+      background: linear-gradient(180deg, #fde8ef 0%, #f0bfd0 100%);
+      color: #6b3b4a;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #c58fa1, 0 7px 12px rgba(105, 52, 70, 0.2);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .arc-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #c58fa1;
+    }
+
+    .arc-btn.grab-btn {
+      padding: 0 20px;
+      background: linear-gradient(180deg, #f39ab3 0%, #d46a89 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 0 #a34763, 0 7px 14px rgba(145, 52, 82, 0.28);
+    }
+
+    .arc-btn.grab-btn:active {
+      box-shadow: 0 1px 0 #a34763;
+    }
+
+    /* =========================================================
+       5. BOTTOM PRIZE DISPENSER BIN (CLICK TO COLLECT PRIZE!)
+       ========================================================= */
+    .dispenser-bay {
+      position: relative;
+      width: 100%;
+      height: 92px;
+      border-radius: 14px;
+      border: 3px solid #c992a4;
+      background: linear-gradient(180deg, #3a1f29 0%, #241118 55%, #341a23 100%);
+      box-shadow:
+        inset 0 10px 22px rgba(0, 0, 0, 0.65),
+        0 2px 0 rgba(255, 255, 255, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 10px 16px;
+      cursor: default;
+      overflow: hidden;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+    /* Hinged clear flap effect */
+    .dispenser-bay::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, transparent 48%);
+      pointer-events: none;
+    }
+
+    .dispenser-bay.has-prize {
+      cursor: pointer;
+      border-color: #ffffff;
+      box-shadow:
+        inset 0 8px 18px rgba(0, 0, 0, 0.55),
+        0 0 0 3px rgba(244, 143, 177, 0.55),
+        0 8px 24px rgba(212, 106, 137, 0.42);
+      animation: bin-pulse 1.5s ease-in-out infinite;
+    }
+
+    .dispenser-bay.has-prize:hover {
+      transform: scale(1.015);
+    }
+
+    @keyframes bin-pulse {
+      0%, 100% { box-shadow: inset 0 8px 18px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(255, 255, 255, 0.7); }
+      50%      { box-shadow: inset 0 8px 18px rgba(0, 0, 0, 0.55), 0 0 0 6px rgba(243, 154, 179, 0.65); }
+    }
+
+    .bin-empty-text {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255, 224, 234, 0.42);
+    }
+
+    .bin-prize-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      animation: prize-land 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes prize-land {
+      0%   { transform: translateY(-48px) scale(0.85); opacity: 0; }
+      70%  { transform: translateY(4px) scale(1.04); opacity: 1; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    .bin-capsule {
+      width: 62px;
+      height: 62px;
+      border-radius: 18px;
+      background: #ffffff;
+      border: 2px solid #f7d6e0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+      flex-shrink: 0;
+    }
+
+    .bin-capsule svg {
+      width: 34px;
+      height: 34px;
+    }
+
+    .bin-cta {
+      text-align: left;
+      color: #ffffff;
+    }
+
+    .bin-cta strong {
+      display: block;
+      font-size: 0.9rem;
+      letter-spacing: 0.02em;
+    }
+
+    .bin-cta span {
+      font-size: 0.72rem;
+      color: #f9c6d6;
+    }
+
+    /* =========================================================
+       6. CONTACT INFO MODAL (APPEARS AFTER COLLECTING PRIZE)
+       ========================================================= */
+    .prize-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(32, 18, 24, 0.64);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .prize-modal.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .prize-card {
+      width: min(400px, 92vw);
+      background: #fffafc;
+      border-radius: 24px;
+      padding: 28px 24px 24px;
+      text-align: center;
+      border: 2px solid #f5cdd8;
+      box-shadow: 0 28px 60px rgba(45, 18, 28, 0.38);
+      transform: scale(0.92);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .prize-modal.is-open .prize-card {
+      transform: scale(1);
+    }
+
+    .prize-card-icon {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 14px;
+      border-radius: 20px;
+      background: #fdf0f4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 18px rgba(140, 74, 94, 0.14);
+    }
+
+    .prize-card-icon svg {
+      width: 42px;
+      height: 42px;
+    }
+
+    .prize-card h2 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+
+    .prize-card p {
+      font-size: 0.92rem;
+      line-height: 1.5;
+      color: #5e4850;
+      word-break: break-word;
+      margin-bottom: 20px;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .modal-btn {
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.18s ease, filter 0.18s ease;
+    }
+
+    .modal-btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.04);
+    }
+
+    .modal-btn.primary {
+      background: linear-gradient(135deg, #e87a98, #c75777);
+      color: #ffffff;
+    }
+
+    .modal-btn.secondary {
+      background: #f5e6eb;
+      color: #5a3441;
+    }
+  </style>
+</head>
+<body>
+  <a href="index.html" class="back-pill">&larr; Corkboard</a>
+
+  <main class="machine" aria-label="JPCS Contact Claw Machine">
+    <div class="machine-marquee">JPCS DLSAU &middot; Catch a Contact</div>
+
+    <div class="glass-frame">
+      <div id="chamber" class="chamber">
+        <div class="claw-rail"></div>
+
+        <!-- Moving Claw -->
+        <div id="claw-carriage" class="claw-carriage">
+          <div class="claw-box"></div>
+          <div id="claw-rope" class="claw-rope"></div>
+          <div class="claw-head">
+            <div class="claw-hub"></div>
+            <div class="claw-prongs">
+              <span class="prong left"></span>
+              <span class="prong center"></span>
+              <span class="prong right"></span>
+            </div>
+            <div id="held-prize" class="held-prize"></div>
+          </div>
+        </div>
+
+        <!-- Drop Chute -->
+        <div class="drop-chute" aria-hidden="true">
+          <div class="chute-hole"></div>
+          <span class="chute-label">Prize Chute</span>
+        </div>
+
+        <!-- Piled Contact Logos -->
+        <div id="prize-pile" class="prize-pile"></div>
+      </div>
+    </div>
+
+    <!-- Arcade Control Deck -->
+    <div class="control-deck">
+      <div class="joystick-base" aria-hidden="true">
+        <div id="joystick-stick" class="joystick-stick">
+          <div class="joystick-ball"></div>
+        </div>
+      </div>
+
+      <div class="arcade-buttons">
+        <button type="button" id="btn-left" class="arc-btn" aria-label="Move claw left">&lsaquo;</button>
+        <button type="button" id="btn-right" class="arc-btn" aria-label="Move claw right">&rsaquo;</button>
+        <button type="button" id="btn-grab" class="arc-btn grab-btn">GRAB</button>
+      </div>
+    </div>
+
+    <!-- Lower Cabinet Prize Dispenser Bin -->
+    <button type="button" id="dispenser-bay" class="dispenser-bay" aria-label="Prize collection bin">
+      <span class="bin-empty-text">Prize Dispenser &middot; Catch a logo above</span>
+    </button>
+  </main>
+
+  <!-- Contact Info Modal (opens when user collects the prize from the bottom bin) -->
+  <div id="prize-modal" class="prize-modal" aria-hidden="true">
+    <div class="prize-card">
+      <div id="modal-icon" class="prize-card-icon"></div>
+      <h2 id="modal-title"></h2>
+      <p id="modal-detail"></p>
+      <div class="modal-actions">
+        <a id="modal-link" class="modal-btn primary" href="#" target="_blank" rel="noopener noreferrer">Open</a>
+        <button type="button" id="modal-copy" class="modal-btn secondary">Copy</button>
+        <button type="button" id="modal-close" class="modal-btn secondary">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. CONTACT LOGOS PILED TO THE RIGHT OF THE DROP CHUTE
+    // =========================================================
+    const CONTACTS = [
+      {
+        id: "outlook",
+        label: "Outlook",
+        detail: "jpcs@dlsau.edu.ph",
+        copyValue: "jpcs@dlsau.edu.ph",
+        href: "mailto:jpcs@dlsau.edu.ph",
+        cta: "Send Email",
+        x: 38, bottom: 18, rot: -10,
+        svg: `<svg viewBox="0 0 48 48" fill="none"><rect x="16" y="10" width="26" height="28" rx="4" fill="#28A8EA"/><path d="M16 16l13 9 13-9" stroke="#0358A7" stroke-width="2.5"/><rect x="6" y="14" width="20" height="20" rx="4" fill="#0078D4"/><circle cx="16" cy="24" r="5.5" stroke="#fff" stroke-width="2.8"/></svg>`,
+      },
+      {
+        id: "gmail",
+        label: "Gmail",
+        detail: "dlsaujpcs@gmail.com",
+        copyValue: "dlsaujpcs@gmail.com",
+        href: "mailto:dlsaujpcs@gmail.com",
+        cta: "Send Email",
+        x: 45, bottom: 86, rot: 8,
+        svg: `<svg viewBox="0 0 48 48" fill="none"><rect x="6" y="11" width="36" height="26" rx="4" fill="#fff" stroke="#e5e7eb" stroke-width="2"/><path d="M8 14v21a2 2 0 0 0 2 2h4V21l-6-7z" fill="#4285F4"/><path d="M40 14v21a2 2 0 0 1-2 2h-4V21l6-7z" fill="#34A853"/><path d="M8 14l16 12 16-12" stroke="#EA4335" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      },
+      {
+        id: "address",
+        label: "Address",
+        detail: "De La Salle Araneta University, Life Sciences Building, 4th Floor DOT Office, Malabon City, Metro Manila, Philippines",
+        copyValue: "De La Salle Araneta University Life Sciences Building, 4th Floor DOT Office, Malabon City Metro Manila, Philippines",
+        href: "https://www.google.com/maps/search/?api=1&query=De+La+Salle+Araneta+University+Life+Sciences+Building+Malabon+City",
+        cta: "Open in Maps",
+        x: 58, bottom: 16, rot: -5,
+        svg: `<svg viewBox="0 0 48 48" fill="none"><path d="M24 6C16.27 6 10 12.27 10 20c0 10.5 14 22 14 22s14-11.5 14-22c0-7.73-6.27-14-14-14z" fill="#16A34A"/><circle cx="24" cy="20" r="5.5" fill="#ffffff"/></svg>`,
+      },
+      {
+        id: "facebook",
+        label: "Facebook",
+        detail: "https://www.facebook.com/JPCSDLSAU",
+        copyValue: "https://www.facebook.com/JPCSDLSAU",
+        href: "https://www.facebook.com/JPCSDLSAU",
+        cta: "Visit Facebook",
+        x: 68, bottom: 88, rot: -8,
+        svg: `<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="20" fill="#1877F2"/><path d="M27.2 38V25.5h4.2l.7-4.8h-4.9v-3.1c0-1.4.4-2.4 2.4-2.4h2.6v-4.3c-.5-.1-2-.2-3.8-.2-3.8 0-6.4 2.3-6.4 6.5v3.5h-4.3v4.8h4.3V38h5.2z" fill="#fff"/></svg>`,
+      },
+      {
+        id: "instagram",
+        label: "Instagram",
+        detail: "https://www.instagram.com/jpcs.dlsau/",
+        copyValue: "https://www.instagram.com/jpcs.dlsau/",
+        href: "https://www.instagram.com/jpcs.dlsau/",
+        cta: "Visit Instagram",
+        x: 79, bottom: 18, rot: 11,
+        svg: `<svg viewBox="0 0 48 48" fill="none"><defs><linearGradient id="ig" x1="8" y1="40" x2="40" y2="8" gradientUnits="userSpaceOnUse"><stop stop-color="#FEDA75"/><stop offset=".35" stop-color="#FA7E1E"/><stop offset=".68" stop-color="#D62976"/><stop offset="1" stop-color="#4F5BD5"/></linearGradient></defs><rect x="6" y="6" width="36" height="36" rx="11" fill="url(#ig)"/><rect x="13" y="13" width="22" height="22" rx="6" stroke="#fff" stroke-width="2.8"/><circle cx="24" cy="24" r="5.2" stroke="#fff" stroke-width="2.8"/><circle cx="30.5" cy="17.5" r="1.6" fill="#fff"/></svg>`,
+      },
+      {
+        id: "tiktok",
+        label: "TikTok",
+        detail: "https://www.tiktok.com/@jpcsdlsau",
+        copyValue: "https://www.tiktok.com/@jpcsdlsau",
+        href: "https://www.tiktok.com/@jpcsdlsau",
+        cta: "Visit TikTok",
+        x: 87, bottom: 82, rot: 9,
+        svg: `<svg viewBox="0 0 48 48" fill="none"><rect x="6" y="6" width="36" height="36" rx="11" fill="#111111"/><path d="M29.8 14c.8 2.4 2.6 4.1 5 4.4v4.2c-1.9-.1-3.6-.7-5-1.7v7.5a7.2 7.2 0 1 1-6.2-7.1v4.4a3 3 0 1 0 2 2.8V14h4.2z" fill="#25F4EE" transform="translate(-1.2 -1)"/><path d="M29.8 14c.8 2.4 2.6 4.1 5 4.4v4.2c-1.9-.1-3.6-.7-5-1.7v7.5a7.2 7.2 0 1 1-6.2-7.1v4.4a3 3 0 1 0 2 2.8V14h4.2z" fill="#FE2C55" transform="translate(1.2 1)"/><path d="M29.8 14c.8 2.4 2.6 4.1 5 4.4v4.2c-1.9-.1-3.6-.7-5-1.7v7.5a7.2 7.2 0 1 1-6.2-7.1v4.4a3 3 0 1 0 2 2.8V14h4.2z" fill="#ffffff"/></svg>`,
+      },
+    ];
+
+    const chamber = document.getElementById("chamber");
+    const clawCarriage = document.getElementById("claw-carriage");
+    const clawRope = document.getElementById("claw-rope");
+    const heldPrize = document.getElementById("held-prize");
+    const prizePile = document.getElementById("prize-pile");
+    const joystickStick = document.getElementById("joystick-stick");
+    const btnLeft = document.getElementById("btn-left");
+    const btnRight = document.getElementById("btn-right");
+    const btnGrab = document.getElementById("btn-grab");
+    const dispenserBay = document.getElementById("dispenser-bay");
+
+    const prizeModal = document.getElementById("prize-modal");
+    const modalIcon = document.getElementById("modal-icon");
+    const modalTitle = document.getElementById("modal-title");
+    const modalDetail = document.getElementById("modal-detail");
+    const modalLink = document.getElementById("modal-link");
+    const modalCopy = document.getElementById("modal-copy");
+    const modalClose = document.getElementById("modal-close");
+
+    let clawX = 55;
+    let isBusy = false;
+    let prizeInBin = null;
+    const capsuleEls = {};
+
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+    // Render all 6 logo capsules
+    CONTACTS.forEach((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "prize-capsule";
+      btn.style.left = `${item.x}%`;
+      btn.style.bottom = `${item.bottom}px`;
+      btn.style.setProperty("--rot", `${item.rot}deg`);
+      btn.setAttribute("aria-label", `Catch ${item.label}`);
+      btn.innerHTML = `${item.svg}<span class="prize-tag">${item.label}</span>`;
+
+      btn.addEventListener("click", () => {
+        if (isBusy || prizeInBin) return;
+        grabAndDrop(item);
+      });
+
+      prizePile.appendChild(btn);
+      capsuleEls[item.id] = btn;
+    });
+
+    function setClawPosition(percent, manual = false) {
+      clawX = clamp(percent, 34, 88);
+      clawCarriage.classList.toggle("is-manual", manual);
+      clawCarriage.style.left = `${clawX}%`;
+    }
+
+    function nudgeClaw(delta) {
+      if (isBusy || prizeInBin) return;
+      joystickStick.style.setProperty("--joy-tilt", `${delta < 0 ? -24 : 24}deg`);
+      setClawPosition(clawX + delta, true);
+      clearTimeout(nudgeClaw._t);
+      nudgeClaw._t = setTimeout(() => {
+        joystickStick.style.setProperty("--joy-tilt", "0deg");
+      }, 180);
+    }
+
+    function findNearestContact() {
+      return CONTACTS.reduce((best, item) =>
+        Math.abs(item.x - clawX) < Math.abs(best.x - clawX) ? item : best
+      , CONTACTS[0]);
+    }
+
+    // =========================================================
+    // 2. FULL REALISTIC CLAW SEQUENCE -> DROP INTO BOTTOM BIN
+    // =========================================================
+    async function grabAndDrop(target) {
+      if (isBusy || prizeInBin) return;
+      isBusy = true;
+
+      // 1. Move claw over the chosen logo
+      clawCarriage.classList.remove("is-manual");
+      clawCarriage.style.left = `${target.x}%`;
+      clawX = target.x;
+      await sleep(650);
+
+      // 2. Lower claw down to the logo
+      const dropDepth = clamp(chamber.clientHeight - target.bottom - 130, 105, 225);
+      clawRope.style.height = `${dropDepth}px`;
+      await sleep(760);
+
+      // 3. Close prongs & grip the logo
+      clawCarriage.classList.add("is-closed");
+      capsuleEls[target.id].classList.add("is-hidden");
+      heldPrize.classList.remove("is-dropping");
+      heldPrize.innerHTML = `<div class="prize-capsule" style="position:static;transform:none;width:68px;height:68px;pointer-events:none;">${target.svg}</div>`;
+      await sleep(300);
+
+      // 4. Lift logo back up to the rail
+      clawRope.style.height = "22px";
+      await sleep(780);
+
+      // 5. Carry logo across to the left Drop Chute
+      clawCarriage.style.left = "13%";
+      await sleep(720);
+
+      // 6. Open prongs & drop logo down the chute with gravity
+      clawCarriage.classList.remove("is-closed");
+      heldPrize.classList.add("is-dropping");
+      await sleep(580);
+
+      heldPrize.innerHTML = "";
+      heldPrize.classList.remove("is-dropping");
+
+      // 7. Logo lands in the bottom dispenser bin waiting for the user to collect it
+      placePrizeInBin(target);
+
+      // 8. Return claw to center
+      clawCarriage.style.left = "55%";
+      clawX = 55;
+      isBusy = false;
+    }
+
+    function placePrizeInBin(item) {
+      prizeInBin = item;
+      dispenserBay.classList.add("has-prize");
+      dispenserBay.innerHTML = `
+        <div class="bin-prize-wrap">
+          <div class="bin-capsule">${item.svg}</div>
+          <div class="bin-cta">
+            <strong>You caught ${item.label}!</strong>
+            <span>Click here to collect &amp; view info</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function resetDispenserBin() {
+      if (prizeInBin && capsuleEls[prizeInBin.id]) {
+        capsuleEls[prizeInBin.id].classList.remove("is-hidden");
+      }
+      prizeInBin = null;
+      dispenserBay.classList.remove("has-prize");
+      dispenserBay.innerHTML = `<span class="bin-empty-text">Prize Dispenser &middot; Catch a logo above</span>`;
+    }
+
+    // =========================================================
+    // 3. USER COLLECTS PRIZE FROM BOTTOM BIN -> SHOWS INFO
+    // =========================================================
+    dispenserBay.addEventListener("click", () => {
+      if (!prizeInBin) return;
+      modalIcon.innerHTML = prizeInBin.svg;
+      modalTitle.textContent = prizeInBin.label;
+      modalDetail.textContent = prizeInBin.detail;
+      modalLink.href = prizeInBin.href;
+      modalLink.textContent = prizeInBin.cta;
+      modalCopy.textContent = "Copy";
+      prizeModal.classList.add("is-open");
+      prizeModal.setAttribute("aria-hidden", "false");
+    });
+
+    function closePrizeModal() {
+      prizeModal.classList.remove("is-open");
+      prizeModal.setAttribute("aria-hidden", "true");
+      resetDispenserBin();
+    }
+
+    // Arcade controls
+    btnLeft.addEventListener("click", () => nudgeClaw(-10));
+    btnRight.addEventListener("click", () => nudgeClaw(10));
+    btnGrab.addEventListener("click", () => {
+      if (isBusy || prizeInBin) return;
+      grabAndDrop(findNearestContact());
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (prizeModal.classList.contains("is-open")) {
+        if (e.key === "Escape") closePrizeModal();
+        return;
+      }
+      if (e.key === "ArrowLeft") nudgeClaw(-8);
+      if (e.key === "ArrowRight") nudgeClaw(8);
+      if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        if (!isBusy && !prizeInBin) grabAndDrop(findNearestContact());
+      }
+    });
+
+    modalCopy.addEventListener("click", async () => {
+      if (!prizeInBin) return;
+      try {
+        await navigator.clipboard.writeText(prizeInBin.copyValue);
+        modalCopy.textContent = "Copied!";
+      } catch {
+        modalCopy.textContent = "Select & Copy";
+      }
+    });
+
+    modalClose.addEventListener("click", closePrizeModal);
+    prizeModal.addEventListener("click", (e) => {
+      if (e.target === prizeModal) closePrizeModal();
+    });
+  </script>
+</body>
+</html>
