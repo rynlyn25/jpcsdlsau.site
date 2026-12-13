@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JPCS_Calendar - Instant Message</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.14), transparent 45%),
+        linear-gradient(135deg, #2b5b84 0%, #3a6ea5 52%, #23476b 100%);
+      font-family: "Tahoma", "MS Sans Serif", Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 56px 14px 28px;
+    }
+
+    /* Back to corkboard button */
+    .back-pill {
+      position: fixed;
+      top: 16px;
+      left: 18px;
+      z-index: 30;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      background: #ece9d8;
+      color: #111111;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+      border-top: 2px solid #ffffff;
+      border-left: 2px solid #ffffff;
+      border-right: 2px solid #555555;
+      border-bottom: 2px solid #555555;
+      box-shadow: 2px 3px 8px rgba(0, 0, 0, 0.28);
+    }
+
+    .back-pill:active {
+      border-top: 2px solid #555555;
+      border-left: 2px solid #555555;
+      border-right: 2px solid #ffffff;
+      border-bottom: 2px solid #ffffff;
+    }
+
+    /* =========================================================
+       CLASSIC AIM INSTANT MESSAGE WINDOW
+       ========================================================= */
+    .aim-window {
+      width: min(560px, 96vw);
+      background: #ece9d8;
+      border-top: 2px solid #ffffff;
+      border-left: 2px solid #ffffff;
+      border-right: 2px solid #404040;
+      border-bottom: 2px solid #404040;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Classic Windows blue gradient title bar */
+    .aim-titlebar {
+      background: linear-gradient(90deg, #0a246a 0%, #3b6ea5 65%, #a6caf0 100%);
+      color: #ffffff;
+      padding: 5px 6px 5px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      user-select: none;
+    }
+
+    .aim-title-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .aim-runner {
+      width: 18px;
+      height: 18px;
+      border-radius: 3px;
+      background: #ffcc00;
+      color: #111111;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    .win-controls {
+      display: flex;
+      gap: 3px;
+    }
+
+    .win-btn {
+      width: 18px;
+      height: 17px;
+      background: #ece9d8;
+      color: #111111;
+      border-top: 1.5px solid #ffffff;
+      border-left: 1.5px solid #ffffff;
+      border-right: 1.5px solid #404040;
+      border-bottom: 1.5px solid #404040;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .win-btn:active {
+      border-top: 1.5px solid #404040;
+      border-left: 1.5px solid #404040;
+      border-right: 1.5px solid #ffffff;
+      border-bottom: 1.5px solid #ffffff;
+    }
+
+    /* Classic menu bar */
+    .aim-menubar {
+      padding: 4px 8px;
+      font-size: 11px;
+      color: #111111;
+      display: flex;
+      gap: 14px;
+      border-bottom: 1px solid #c6c3b5;
+      user-select: none;
+    }
+
+    .aim-menubar span::first-letter {
+      text-decoration: underline;
+    }
+
+    /* Main chat area */
+    .aim-body {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chat-log {
+      height: 310px;
+      background: #ffffff;
+      border-top: 2px solid #7f7f7f;
+      border-left: 2px solid #7f7f7f;
+      border-right: 2px solid #ffffff;
+      border-bottom: 2px solid #ffffff;
+      padding: 10px 12px;
+      overflow-y: auto;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #000000;
+    }
+
+    .msg-line {
+      margin-bottom: 10px;
+      word-wrap: break-word;
+    }
+
+    .msg-name {
+      font-family: "Tahoma", Arial, sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .msg-name.bot {
+      color: #cc0000;
+    }
+
+    .msg-name.user {
+      color: #0000cc;
+    }
+
+    .msg-time {
+      font-family: "Tahoma", Arial, sans-serif;
+      font-size: 11px;
+      color: #666666;
+      margin-left: 3px;
+    }
+
+    .msg-text {
+      display: block;
+      margin-top: 2px;
+      white-space: pre-line;
+    }
+
+    /* Decorative classic AIM formatting bar */
+    .aim-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 4px;
+      background: #e4e1d1;
+      border: 1px solid #c6c3b5;
+      user-select: none;
+    }
+
+    .tb-item {
+      padding: 2px 7px;
+      font-size: 11px;
+      color: #222222;
+      background: #ece9d8;
+      border: 1px solid #b5b2a4;
+      border-radius: 2px;
+    }
+
+    .tb-sep {
+      width: 1px;
+      height: 16px;
+      background: #b5b2a4;
+      margin: 0 3px;
+    }
+
+    /* Input box */
+    .aim-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .aim-input {
+      width: 100%;
+      height: 74px;
+      resize: none;
+      background: #ffffff;
+      border-top: 2px solid #7f7f7f;
+      border-left: 2px solid #7f7f7f;
+      border-right: 2px solid #ffffff;
+      border-bottom: 2px solid #ffffff;
+      padding: 8px 10px;
+      font-family: "Tahoma", Arial, sans-serif;
+      font-size: 13px;
+      color: #000000;
+      outline: none;
+    }
+
+    /* Bottom AIM action bar */
+    .aim-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .aim-actions-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .aim-btn {
+      padding: 5px 14px;
+      background: #ece9d8;
+      color: #111111;
+      font-family: "Tahoma", Arial, sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      border-top: 2px solid #ffffff;
+      border-left: 2px solid #ffffff;
+      border-right: 2px solid #555555;
+      border-bottom: 2px solid #555555;
+      cursor: pointer;
+    }
+
+    .aim-btn:active {
+      border-top: 2px solid #555555;
+      border-left: 2px solid #555555;
+      border-right: 2px solid #ffffff;
+      border-bottom: 2px solid #ffffff;
+    }
+
+    .aim-btn.send-btn {
+      padding: 5px 22px;
+      background: #dfdccb;
+    }
+
+    /* Classic bottom status bar */
+    .aim-statusbar {
+      border-top: 1px solid #c6c3b5;
+      padding: 4px 8px;
+      font-size: 11px;
+      color: #444444;
+      display: flex;
+      justify-content: space-between;
+      background: #e4e1d1;
+    }
+  </style>
+</head>
+<body>
+  <a href="index.html" class="back-pill">&larr; Corkboard</a>
+
+  <main class="aim-window" role="region" aria-label="AOL Instant Messenger DLSAU Calendar">
+    <!-- Title bar -->
+    <div class="aim-titlebar">
+      <div class="aim-title-left">
+        <span class="aim-runner" aria-hidden="true">&#127939;</span>
+        <span>DLSAU_Calendar26 - Instant Message</span>
+      </div>
+      <div class="win-controls">
+        <button type="button" class="win-btn" id="clear-btn" title="Clear chat">_</button>
+        <a href="index.html" class="win-btn" title="Close">&times;</a>
+      </div>
+    </div>
+
+    <!-- Menu bar -->
+    <div class="aim-menubar" aria-hidden="true">
+      <span>File</span>
+      <span>Edit</span>
+      <span>Insert</span>
+      <span>People</span>
+    </div>
+
+    <!-- Body -->
+    <div class="aim-body">
+      <div id="chat-log" class="chat-log" aria-live="polite"></div>
+
+      <div class="aim-toolbar" aria-hidden="true">
+        <span class="tb-item" style="color:#0000cc;font-weight:700;">A</span>
+        <span class="tb-item" style="background:#ffff99;font-weight:700;">A</span>
+        <span class="tb-sep"></span>
+        <span class="tb-item"><strong>B</strong></span>
+        <span class="tb-item"><em>I</em></span>
+        <span class="tb-item"><u>U</u></span>
+        <span class="tb-sep"></span>
+        <span class="tb-item">&#9786;</span>
+        <span class="tb-item">SY 2026-2027</span>
+      </div>
+
+      <form id="aim-form" class="aim-form">
+        <textarea
+          id="aim-input"
+          class="aim-input"
+          placeholder="Type a question about the DLSAU SY 2026-2027 calendar and press Enter..."
+          aria-label="Message input"
+        ></textarea>
+
+        <div class="aim-actions">
+          <div class="aim-actions-left">
+            <button type="button" id="clear-chat-btn" class="aim-btn">Clear</button>
+          </div>
+          <button type="submit" class="aim-btn send-btn">Send</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Status bar -->
+    <div class="aim-statusbar">
+      <span id="status-text">DLSAU_Calendar26 is online</span>
+      <span>AOL Instant Messenger</span>
+    </div>
+  </main>
+
+  <script>
+    // =========================================================
+    // 1. DLSAU ACADEMIC CALENDAR SY 2026-2027 KNOWLEDGE BASE
+    // =========================================================
+    const TERMS = {
+      1: {
+        name: "First Term (September - December 2026)",
+        enrolment: "August 13 to 26, 2026",
+        adjustment: "August 27 to 28, 2026",
+        startCollege: "September 1, 2026 (Tuesday)",
+        startGrad: "September 5, 2026 (Saturday)",
+        dropDeadline: "September 11, 2026",
+        lateCollege: "September 11, 2026",
+        lateGrad: "September 12, 2026",
+        midterms: "October 13 to 19, 2026",
+        consultation: "October 20 to 21, 2026",
+        midtermGrades: "October 22, 2026",
+        honors: "October 23, 2026 (for SY 2025-2026 3T)",
+        finals: "November 25 to December 2, 2026",
+        finalGrades: "December 9, 2026",
+      },
+      2: {
+        name: "Second Term (January - April 2027)",
+        enrolment: "December 10 to 17, 2026",
+        adjustment: "December 18 to 19, 2026",
+        startCollege: "January 4, 2027 (Monday)",
+        startGrad: "January 9, 2027 (Saturday)",
+        dropDeadline: "January 15, 2027",
+        lateCollege: "January 15, 2027",
+        lateGrad: "January 16, 2027",
+        midterms: "February 15 to 20, 2027",
+        consultation: "February 22 to 23, 2027",
+        midtermGrades: "February 24, 2027",
+        honors: "March 5, 2027 (for SY 2026-2027 1T)",
+        finals: "April 12 to 17, 2027",
+        finalGrades: "April 21, 2027",
+      },
+      3: {
+        name: "Third Term (May - August 2027)",
+        enrolment: "April 22 to 30, 2027",
+        adjustment: "April 29 to 30, 2027",
+        startCollege: "May 3, 2027 (Monday)",
+        startGrad: "May 8, 2027 (Saturday)",
+        dropDeadline: "May 14, 2027",
+        lateCollege: "May 14, 2027",
+        lateGrad: "May 15, 2027",
+        midterms: "June 14 to 19, 2027",
+        consultation: "June 21 to 22, 2027",
+        midtermGrades: "June 23, 2027",
+        honors: "July 2, 2027 (for SY 2026-2027 2T)",
+        finalsGrad: "July 26 to July 31, 2027",
+        finalsNonGrad: "August 2 to 7, 2027",
+        finalGradesGrad: "August 4, 2027",
+        finalGradesNonGrad: "August 11, 2027",
+        deliberation: "September 10, 2027",
+        commencement: "October 1, 2027 (80th Commencement Exercises)",
+      },
+    };
+
+    const NEXT_SY = {
+      enrolment: "August 12 to 20, 2027",
+      startCollege: "August 23, 2027",
+      startGrad: "August 28, 2027",
+    };
+
+    const HOLIDAYS = [
+      { year: 2026, month: "august", date: "August 21, 2026 (Friday)", name: "Ninoy Aquino Day", type: "Special Non-working" },
+      { year: 2026, month: "august", date: "August 31, 2026 (Monday)", name: "National Heroes' Day", type: "Regular Holiday" },
+      { year: 2026, month: "november", date: "November 1, 2026 (Sunday)", name: "All Saints' Day", type: "Special Non-working" },
+      { year: 2026, month: "november", date: "November 2, 2026 (Monday)", name: "All Souls' Day", type: "Special Non-working" },
+      { year: 2026, month: "november", date: "November 30, 2026 (Monday)", name: "Bonifacio Day", type: "Regular Holiday" },
+      { year: 2026, month: "december", date: "December 4, 2026 (Friday)", name: "Malabon Teachers' Day", type: "Special Non-working" },
+      { year: 2026, month: "december", date: "December 8, 2026 (Tuesday)", name: "Feast of Immaculate Conception Day", type: "Special Non-working" },
+      { year: 2026, month: "december", date: "December 25, 2026 (Friday)", name: "Christmas Day", type: "Regular Holiday" },
+      { year: 2026, month: "december", date: "December 30, 2026 (Wednesday)", name: "Rizal Day", type: "Regular Holiday" },
+      { year: 2027, month: "january", date: "January 1, 2027 (Friday)", name: "New Year's Day", type: "Regular Holiday" },
+      { year: 2027, month: "february", date: "February 6, 2027 (Saturday)", name: "Chinese New Year", type: "Special Non-working" },
+      { year: 2027, month: "february", date: "February 25, 2027 (Thursday)", name: "EDSA Revolution Anniversary", type: "Special Non-working" },
+      { year: 2027, month: "march", date: "March 10, 2027 (Wednesday)", name: "Eid al-Fitr", type: "Regular Holiday" },
+      { year: 2027, month: "march", date: "March 25, 2027 (Thursday)", name: "Maundy Thursday", type: "Regular Holiday" },
+      { year: 2027, month: "march", date: "March 26, 2027 (Friday)", name: "Good Friday", type: "Regular Holiday" },
+      { year: 2027, month: "march", date: "March 27, 2027 (Saturday)", name: "Black Saturday", type: "Special Non-working" },
+      { year: 2027, month: "april", date: "April 9, 2027 (Friday)", name: "Day of Valor", type: "Regular Holiday" },
+      { year: 2027, month: "may", date: "May 1, 2027 (Saturday)", name: "Labor Day", type: "Regular Holiday" },
+      { year: 2027, month: "june", date: "June 12, 2027 (Saturday)", name: "Independence Day", type: "Regular Holiday" },
+      { year: 2027, month: "august", date: "August 21, 2027 (Saturday)", name: "Ninoy Aquino Day", type: "Special Non-working" },
+      { year: 2027, month: "august", date: "August 30, 2027 (Monday)", name: "National Heroes' Day", type: "Regular Holiday" },
+    ];
+
+    // =========================================================
+    // 2. CALENDAR QUESTION ANALYZER
+    // =========================================================
+    function detectTerm(q) {
+      if (/\b(1st|first|1t|term\s*1|sem\s*1)\b/.test(q)) return 1;
+      if (/\b(2nd|second|2t|term\s*2|sem\s*2)\b/.test(q)) return 2;
+      if (/\b(3rd|third|3t|term\s*3|sem\s*3)\b/.test(q)) return 3;
+      return null;
+    }
+
+    function answerQuestion(raw) {
+      const q = raw.toLowerCase().trim();
+      const termNum = detectTerm(q);
+      const t = termNum ? TERMS[termNum] : null;
+
+      if (/^(hi|hello|hey|sup|yo)\b/.test(q)) {
+        return "Hey! Ask me anything about the DLSAU SY 2026-2027 Academic Calendar (terms, enrolment, drop deadlines, midterms, finals, holidays, or graduation).";
+      }
+
+      if (/2027[\s\-–]+2028|next\s+(school\s+)?year|sy\s*27/.test(q)) {
+        return `SY 2027-2028 Preview:\n- Enrolment Period: ${NEXT_SY.enrolment}\n- Start of Classes (College): ${NEXT_SY.startCollege}\n- Start of Classes (GRAD): ${NEXT_SY.startGrad}`;
+      }
+
+      if (/graduat|commencement|deliberation|80th/.test(q)) {
+        if (/final|exam/.test(q)) {
+          return `Third Term Final Exams:\n- Graduating Students: ${TERMS[3].finalsGrad} (Final grades due ${TERMS[3].finalGradesGrad})\n- Non-Graduating Students: ${TERMS[3].finalsNonGrad} (Final grades due ${TERMS[3].finalGradesNonGrad})`;
+        }
+        return `Graduation Schedule (SY 2026-2027):\n- Final Exams (Graduating): ${TERMS[3].finalsGrad}\n- Final Grades Due (Graduating): ${TERMS[3].finalGradesGrad}\n- Deliberation Day: ${TERMS[3].deliberation}\n- 80th Commencement Exercises: ${TERMS[3].commencement}`;
+      }
+
+      const namedHoliday = HOLIDAYS.filter((h) => {
+        const keywords = h.name.toLowerCase().replace(/[^a-z\s]/g, "").split(/\s+/).filter((w) => w.length > 3);
+        return keywords.some((k) => q.includes(k)) || (q.includes("holy week") && /maundy|good friday|black saturday/i.test(h.name));
+      });
+      if (namedHoliday.length > 0 && !/all\s+holiday/.test(q)) {
+        return namedHoliday.map((h) => `- ${h.name}: ${h.date} (${h.type})`).join("\n");
+      }
+
+      if (/holiday|no\s*class|walang\s*pasok|special\s*non/.test(q)) {
+        const want2026 = q.includes("2026");
+        const want2027 = q.includes("2027");
+        const list = HOLIDAYS.filter((h) => (want2026 ? h.year === 2026 : want2027 ? h.year === 2027 : true));
+        const heading = want2026 ? "2026 Holidays:" : want2027 ? "2027 Holidays:" : "SY 2026-2027 Holidays:";
+        return `${heading}\n` + list.map((h) => `- ${h.date} — ${h.name}`).join("\n");
+      }
+
+      if (/honor|assembly|dean/.test(q)) {
+        if (t) return `${t.name} Honors' Assembly:\n- ${t.honors}`;
+        return `Honors' Assembly Dates:\n- 1st Term: ${TERMS[1].honors}\n- 2nd Term: ${TERMS[2].honors}\n- 3rd Term: ${TERMS[3].honors}`;
+      }
+
+      if (/enrol|add|change|adjust|late/.test(q)) {
+        if (t) {
+          return `${t.name} Enrolment:\n- Enrolment Period: ${t.enrolment}\n- Adjustment (Add/Change): ${t.adjustment}\n- Late Enrolment (College): ${t.lateCollege}\n- Late Enrolment (GRAD): ${t.lateGrad}`;
+        }
+        return `Enrolment Periods (SY 2026-2027):\n- 1st Term: ${TERMS[1].enrolment} (Adjust: ${TERMS[1].adjustment})\n- 2nd Term: ${TERMS[2].enrolment} (Adjust: ${TERMS[2].adjustment})\n- 3rd Term: ${TERMS[3].enrolment} (Adjust: ${TERMS[3].adjustment})\n- SY 2027-2028: ${NEXT_SY.enrolment}`;
+      }
+
+      if (/drop|withdraw/.test(q)) {
+        if (t) return `${t.name} Dropping/Withdrawal Deadline:\n- ${t.dropDeadline}`;
+        return `Dropping / Withdrawal Deadlines:\n- 1st Term: ${TERMS[1].dropDeadline}\n- 2nd Term: ${TERMS[2].dropDeadline}\n- 3rd Term: ${TERMS[3].dropDeadline}`;
+      }
+
+      if (/midterm|final|exam/.test(q)) {
+        const askMid = /midterm/.test(q);
+        const askFin = /final/.test(q);
+
+        if (t) {
+          const lines = [`${t.name} Exams:`];
+          if (askMid || !askFin) lines.push(`- Midterm Exams: ${t.midterms}`);
+          if (askFin || !askMid) {
+            if (termNum === 3) {
+              lines.push(`- Final Exams (Graduating): ${t.finalsGrad}`);
+              lines.push(`- Final Exams (Non-Graduating): ${t.finalsNonGrad}`);
+            } else {
+              lines.push(`- Final Exams: ${t.finals}`);
+            }
+          }
+          return lines.join("\n");
+        }
+
+        if (askMid && !askFin) {
+          return `Midterm Exams:\n- 1st Term: ${TERMS[1].midterms}\n- 2nd Term: ${TERMS[2].midterms}\n- 3rd Term: ${TERMS[3].midterms}`;
+        }
+        if (askFin && !askMid) {
+          return `Final Exams:\n- 1st Term: ${TERMS[1].finals}\n- 2nd Term: ${TERMS[2].finals}\n- 3rd Term (Graduating): ${TERMS[3].finalsGrad}\n- 3rd Term (Non-Graduating): ${TERMS[3].finalsNonGrad}`;
+        }
+        return `Exam Schedule:\n- 1st Term — Midterms: ${TERMS[1].midterms} | Finals: ${TERMS[1].finals}\n- 2nd Term — Midterms: ${TERMS[2].midterms} | Finals: ${TERMS[2].finals}\n- 3rd Term — Midterms: ${TERMS[3].midterms} | Finals: ${TERMS[3].finalsGrad} (Grad) / ${TERMS[3].finalsNonGrad} (Non-Grad)`;
+      }
+
+      if (/grade|consult|nfe|submission/.test(q)) {
+        if (t) {
+          const finLine = termNum === 3
+            ? `- Final Grades Due: ${t.finalGradesGrad} (Graduating) / ${t.finalGradesNonGrad} (Non-Graduating)`
+            : `- Final/NFE Grades Due: ${t.finalGrades}`;
+          return `${t.name} Grades:\n- Grade Consultation: ${t.consultation}\n- Midterm Score Due: ${t.midtermGrades}\n${finLine}`;
+        }
+        return `Grade Consultation & Submissions:\n- 1st Term — Consult: ${TERMS[1].consultation} | Finals due: ${TERMS[1].finalGrades}\n- 2nd Term — Consult: ${TERMS[2].consultation} | Finals due: ${TERMS[2].finalGrades}\n- 3rd Term — Consult: ${TERMS[3].consultation} | Finals due: ${TERMS[3].finalGradesGrad} (Grad) / ${TERMS[3].finalGradesNonGrad} (Non-Grad)`;
+      }
+
+      if (/start|begin|open|end|finish|last\s*day|class/.test(q) || t) {
+        if (t) {
+          const endText = termNum === 3
+            ? `Final Exams ${t.finalsNonGrad} (Graduating: ${t.finalsGrad}); Grades due ${t.finalGradesNonGrad}`
+            : `Final Exams ${t.finals}; Grades due ${t.finalGrades}`;
+          return `${t.name}:\n- Enrolment: ${t.enrolment}\n- Start of Classes (College): ${t.startCollege}\n- Start of Classes (GRAD): ${t.startGrad}\n- Midterms: ${t.midterms}\n- Ends: ${endText}`;
+        }
+        return `Term Start & End Dates (College):\n- 1st Term: Starts ${TERMS[1].startCollege} | Finals ${TERMS[1].finals}\n- 2nd Term: Starts ${TERMS[2].startCollege} | Finals ${TERMS[2].finals}\n- 3rd Term: Starts ${TERMS[3].startCollege} | Finals ${TERMS[3].finalsNonGrad}`;
+      }
+
+      const months = ["august", "september", "october", "november", "december", "january", "february", "march", "april", "may", "june", "july"];
+      const matchedMonth = months.find((m) => q.includes(m));
+      if (matchedMonth) {
+        const hits = [];
+        Object.values(TERMS).forEach((term) => {
+          Object.entries(term).forEach(([key, val]) => {
+            if (key !== "name" && String(val).toLowerCase().includes(matchedMonth)) {
+              hits.push(`- ${term.name.split(" (")[0]} (${key.replace(/([A-Z])/g, " $1")}): ${val}`);
+            }
+          });
+        });
+        HOLIDAYS.filter((h) => h.month === matchedMonth).forEach((h) => {
+          hits.push(`- Holiday (${h.date}): ${h.name}`);
+        });
+        if (hits.length > 0) {
+          return `Events in ${matchedMonth.charAt(0).toUpperCase() + matchedMonth.slice(1)}:\n${hits.join("\n")}`;
+        }
+      }
+
+      return "Hmm, I didn't catch that. Try asking about 1st, 2nd, or 3rd term start/end dates, enrolment, drop deadlines, midterms, finals, holidays, or graduation.";
+    }
+
+    // =========================================================
+    // 3. AIM CHAT ENGINE + RETRO CHIME
+    // =========================================================
+    const chatLog = document.getElementById("chat-log");
+    const aimForm = document.getElementById("aim-form");
+    const aimInput = document.getElementById("aim-input");
+    const statusText = document.getElementById("status-text");
+    const clearChatBtn = document.getElementById("clear-chat-btn");
+    const clearMinBtn = document.getElementById("clear-btn");
+
+    function playChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        [660, 880].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + i * 0.08);
+          gain.gain.setValueAtTime(0.06, now + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.16);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.08);
+          osc.stop(now + i * 0.08 + 0.18);
+        });
+      } catch {
+        // Ignore if audio is blocked
+      }
+    }
+
+    function getTimestamp() {
+      return new Date().toLocaleTimeString("en-PH", {
+        timeZone: "Asia/Manila",
+        hour: "numeric",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true,
+      });
+    }
+
+    function appendMessage(sender, text, isBot) {
+      const row = document.createElement("div");
+      row.className = "msg-line";
+      row.innerHTML = `
+        <span class="msg-name ${isBot ? "bot" : "user"}">${sender}</span>
+        <span class="msg-time">(${getTimestamp()}):</span>
+        <span class="msg-text"></span>
+      `;
+      row.querySelector(".msg-text").textContent = text;
+      chatLog.appendChild(row);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    function sendUserMessage() {
+      const text = aimInput.value.trim();
+      if (!text) return;
+
+      appendMessage("You", text, false);
+      aimInput.value = "";
+      statusText.textContent = "DLSAU_Calendar26 is typing...";
+
+      setTimeout(() => {
+        appendMessage("DLSAU_Calendar26", answerQuestion(text), true);
+        statusText.textContent = "DLSAU_Calendar26 is online";
+        playChime();
+      }, 450);
+    }
+
+    aimForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendUserMessage();
+    });
+
+    aimInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendUserMessage();
+      }
+    });
+
+    function resetChat() {
+      chatLog.innerHTML = "";
+      appendMessage(
+        "DLSAU_Calendar26",
+        "Welcome! Ask me anything about the DLSAU Academic Calendar SY 2026-2027.",
+        true
+      );
+    }
+
+    clearChatBtn.addEventListener("click", resetChat);
+    clearMinBtn.addEventListener("click", resetChat);
+
+    resetChat();
+  </script>
+</body>
+</html>
